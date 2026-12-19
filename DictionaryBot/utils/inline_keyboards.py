@@ -91,37 +91,58 @@ def get_topics_inline(topics_list, uid):
 # BO'LIMLAR (Reading, Writing, Listening)
 # ============================================
 
-def get_sections_inline(topic_num, uid):
-    """
-    Topik ichidagi bo'limlar
-    topic_num = 35
-    """
+def get_sections_inline(topic_num, uid, counts=None):
+    """Topik ichidagi bo'limlar - har birida so'zlar soni bilan"""
     lang = get_user_language(uid)
+    counts = counts or {}
     markup = InlineKeyboardMarkup(row_width=1)
-    
+
     if lang == 'uz':
         sections = [
-            ('📖 Reading', f'section_{topic_num}_r'),
-            ('✍️ Writing', f'section_{topic_num}_w'),
-            ('🎧 Listening', f'section_{topic_num}_l')
+            (f"📖 Reading — {counts.get('r', 0)} ta", f'section_{topic_num}_r'),
+            (f"✍️ Writing — {counts.get('w', 0)} ta", f'section_{topic_num}_w'),
+            (f"🎧 Listening — {counts.get('l', 0)} ta", f'section_{topic_num}_l'),
         ]
         back_text = '◀️ Ortga'
     else:
         sections = [
-            ('📖 읽기', f'section_{topic_num}_r'),
-            ('✍️ 쓰기', f'section_{topic_num}_w'),
-            ('🎧 듣기', f'section_{topic_num}_l')
+            (f"📖 읽기 — {counts.get('r', 0)}개", f'section_{topic_num}_r'),
+            (f"✍️ 쓰기 — {counts.get('w', 0)}개", f'section_{topic_num}_w'),
+            (f"🎧 듣기 — {counts.get('l', 0)}개", f'section_{topic_num}_l'),
         ]
         back_text = '◀️ 뒤로'
-    
+
     for text, callback in sections:
         markup.add(InlineKeyboardButton(text=text, callback_data=callback))
-    
-    # Ortga tugmasi
+
     markup.add(InlineKeyboardButton(text=back_text, callback_data='back_topics'))
-    
     return markup
 
+
+def get_section_actions_inline(topic_num, section_type, uid, has_words):
+    """Bo'lim ichida: So'z qo'shish, So'z o'chirish, Ortga"""
+    lang = get_user_language(uid)
+    markup = InlineKeyboardMarkup(row_width=1)
+
+    if lang == 'uz':
+        add_text, remove_text, back_text = "➕ So'z qo'shish", "🗑 So'z o'chirish", '◀️ Ortga'
+    else:
+        add_text, remove_text, back_text = '➕ 단어 추가', '🗑 단어 삭제', '◀️ 뒤로'
+
+    # Ichki savol raqami: Writing -> 51, qolganlari -> 1
+    default_q = '51' if section_type == 'w' else '1'
+
+    markup.add(InlineKeyboardButton(
+        text=add_text,
+        callback_data=f"add_word_{topic_num}_{section_type}_{default_q}"
+    ))
+    if has_words:
+        markup.add(InlineKeyboardButton(
+            text=remove_text,
+            callback_data=f"remove_word_{topic_num}_{section_type}_all"
+        ))
+    markup.add(InlineKeyboardButton(text=back_text, callback_data=f"back_sections_{topic_num}"))
+    return markup
 # ============================================
 # SAVOLLAR INLINE
 # ============================================

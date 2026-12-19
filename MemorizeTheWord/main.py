@@ -106,14 +106,12 @@ ALL_TEXTS = {
         "change_language": "🌐 Tilni o'zgartirish",
         "stop_game": "🛑 To'xtatish",
         "settings_menu": "⚙️ <b>Sozlamalar menyusi</b>\n\nBu yerda tilni o'zgartirishingiz yoki bot sozlamalarini tahrirlashingiz mumkin:",
-        "format_hint": "Format: [Savol]-[So'zlar soni]",
-        "select_chapter_title": "📚 <b>{topic}-Topik | {section}</b>",
         "start_message": "🎓 <b>Memorize Bot'ga xush kelibsiz!</b>\n\nBu bot TOPIK so'zlarini smart tarzda yodlashga yordam beradi.\n\n📊 <b>Bot ma'lumotlari:</b>\n👥 Foydalanuvchilar: {users}\n📚 Topiklar: {topics}\n📖 Jami so'zlar: {words}\n\nQuyidagi tugmalardan foydalaning! 👇",
         "my_stats": "📊 <b>Sizning statistikangiz:</b>\n\n✅ To'g'ri javoblar: {correct}\n❌ Noto'g'ri javoblar: {wrong}\n⏱ Faol vaqt: {time} daqiqa\n🏆 Reyting: {rank}/{total}",
         "bot_statistics": "📈 <b>Bot Statistikasi:</b>\n\n👥 Jami foydalanuvchilar: {users}\n📚 Bazadagi so'zlar: {words}",
         "about_bot": (
             "ℹ️ <b>Bot haqida:</b>\n\n"
-            "📌 Versiya: 2.0\n"
+            "📌 Versiya: 2.1\n"
             "🔧 Texnologiya: Aiogram 3\n"
             "🎯 Maqsad: TOPIK so'zlarini yodlash\n\n"
             "🎮 O'yin rejimi - cheksiz mashq\n"
@@ -124,10 +122,11 @@ ALL_TEXTS = {
             "📖 <b>FOYDALANISH YO'RIQNOMASI</b>\n"
             "━━━━━━━━━━━━━━━━━━━━\n\n"
             "<b>➕ SO'Z QO'SHISH:</b>\n"
-            "Botga shunchaki yozing:\n"
-            "<code>안녕 salom</code>\n\n"
-            "<b>⭐ YULDUZLI SO'Z qo'shish:</b>\n"
-            "<code>*안녕 salom</code>  ← * bilan boshlang\n\n"
+            "So'zlar Lug'at botida (DictionaryBot) qo'shiladi, bu bot ularni o'qiydi.\n\n"
+            "<b>⭐ YULDUZLI SO'Z:</b>\n"
+            "Lug'at botida so'z boshiga <code>*</code> qo'ysangiz, u yulduzli bo'ladi:\n"
+            "<code>*안녕 salom</code>\n"
+            "Hamma yulduzli so'zlarni ko'rish uchun shu yerga <code>*</code> yuboring.\n\n"
             "<b>🎮 /game — SO'Z O'YINI:</b>\n"
             "• <b>🌍 Umumiy rejim</b> — barcha so'zlaringizdan tasodifiy\n"
             "• <b>🎯 Belgilangan rejim</b> — topik va bo'lim tanlaysiz\n"
@@ -142,10 +141,11 @@ ALL_TEXTS = {
             "Vaqt oralig'i tanlaysiz (5/10/15/30/60 daqiqa)\n"
             "Har shu vaqtda 10 ta so'z avtomatik yuboriladi\n\n"
             "<b>📂 /bo'limlar — BO'LIMLAR:</b>\n"
-            "Topik → Bo'lim → Savol bo'yicha so'zlarni ko'rish\n\n"
+            "Topik → Bo'lim bo'yicha so'zlarni ko'rish\n"
+            "Har bir topik va bo'limda so'zlar soni ko'rinadi\n\n"
             "<b>📄 /exam_doc — IMTIHON FAYLI:</b>\n"
             "So'zlaringizdan PDF formatida imtihon varaqasi yaratadi\n"
-            "Har bir so'z uchun 4 ta variant (test shaklida)\n\n"
+            "(savol ustuni to'ldirilgan, javob ustuni qo'lda yozish uchun bo'sh)\n\n"
             "<b>📥 /download_words — LUG'ATNI YUKLAB OLISH:</b>\n"
             "• PDF (한국어 → O'zbekcha)\n"
             "• PDF (O'zbekcha → 한국어)\n"
@@ -153,14 +153,18 @@ ALL_TEXTS = {
             "• JSON format\n\n"
             "<b>📊 Statistika:</b>\n"
             "Asosiy menyu → Statistika tugmasidan ko'rasiz\n"
-            "To'g'ri/noto'g'ri javoblar va reyting ko'rsatiladi"
+            "To'g'ri/noto'g'ri javoblar va reyting ko'rsatiladi\n\n"
+            "<b>🐞 BUG YOZISH:</b>\n"
+            "<code>..matn</code> — bug yozadi\n"
+            "<code>..list</code> — ro'yxat, <code>..file</code> — fayl\n"
+            "<code>..del 3</code> yoki <code>..del 1,3</code> — o'chirish, <code>..clear</code> — hammasini tozalash"
         ),
         "game_select_mode": "🎮 <b>O'yin rejimini tanlang:</b>",
         "btn_general_mode": "🌍 Umumiy rejim",
         "btn_custom_mode": "🎯 Belgilangan rejim",
         "btn_star_mode": "⭐ Yulduzli so'zlar",
         "btn_unknown_mode": "❌ Bilmaydigan so'zlar",
-        "no_star_words": "❌ Yulduzli so'zlar yo'q!\n\n💡 So'z qo'shishda * bilan boshlang:\n<code>*안녕 salom</code>",
+        "no_star_words": "❌ Yulduzli so'zlar yo'q!\n\n💡 Lug'at botida so'z qo'shishda * bilan boshlang:\n<code>*안녕 salom</code>",
         "no_unknown_words": "❌ Bilmaydigan so'zlar yo'q! Hammasini bilasiz 🎉",
         "game_select_topic": "📚 <b>Topikni tanlang:</b>",
         "game_select_section": "📖 <b>Bo'limni tanlang:</b>\n<i>{topic}</i>",
@@ -185,8 +189,6 @@ ALL_TEXTS = {
         "admin_unblock": "✅ Blokdan chiqarish",
         "chapters_select_topic": "📚 <b>Topikni tanlang:</b>",
         "chapters_select_section": "📖 <b>{topic}</b>\n\nBo'limni tanlang:",
-        "chapters_select_chapter": "📖 <b>{topic} > {section}</b>\n\nSavolni tanlang:",
-        "chapters_words": "📝 <b>{topic} > {section} > {chapter}</b>\n\nSo'zlar:\n\n{words}",
         "chapters_no_words": "❌ Bu bo'limda so'zlar yo'q!",
         "blocked_message": "🚫 Siz bloklangansiz.\nSabab: {reason}",
     },
@@ -205,14 +207,12 @@ ALL_TEXTS = {
         "change_language": "🌐 언어 변경",
         "stop_game": "🛑 중지",
         "settings_menu": "⚙️ <b>설정 메뉴</b>\n\n여기에서 언어를 변경하거나 봇 설정을 편집할 수 있습니다:",
-        "format_hint": "형식: [문항]-[단어 수]",
-        "select_chapter_title": "📚 <b>{topic}-토픽 | {section}</b>",
         "start_message": "🎓 <b>Memorize Bot에 오신 것을 환영합니다!</b>\n\n이 봇은 TOPIK 단어를 스마트하게 암기하는 데 도움을 줍니다.\n\n📊 <b>봇 정보:</b>\n👥 사용자: {users}\n📚 토픽: {topics}\n📖 총 단어: {words}\n\n아래 버튼을 사용하세요! 👇",
         "my_stats": "📊 <b>내 통계:</b>\n\n✅ 정답: {correct}\n❌ 오답: {wrong}\n⏱ 활동 시간: {time}분\n🏆 순위: {rank}/{total}",
         "bot_statistics": "📈 <b>봇 통계:</b>\n\n👥 총 사용자: {users}\n📚 데이터베이스 단어: {words}",
         "about_bot": (
             "ℹ️ <b>봇 정보:</b>\n\n"
-            "📌 버전: 2.0\n"
+            "📌 버전: 2.1\n"
             "🔧 기술: Aiogram 3\n"
             "🎯 목적: TOPIK 단어 암기\n\n"
             "🎮 게임 모드 - 무한 연습\n"
@@ -223,10 +223,11 @@ ALL_TEXTS = {
             "📖 <b>사용 가이드</b>\n"
             "━━━━━━━━━━━━━━━━━━━━\n\n"
             "<b>➕ 단어 추가:</b>\n"
-            "봇에 바로 입력:\n"
-            "<code>안녕 salom</code>\n\n"
-            "<b>⭐ 별표 단어 추가:</b>\n"
-            "<code>*안녕 salom</code>  ← *로 시작\n\n"
+            "단어는 사전 봇(DictionaryBot)에서 추가하며, 이 봇은 그것을 읽어옵니다.\n\n"
+            "<b>⭐ 별표 단어:</b>\n"
+            "사전 봇에서 단어 앞에 <code>*</code>를 붙이면 별표 단어가 됩니다:\n"
+            "<code>*안녕 salom</code>\n"
+            "모든 별표 단어를 보려면 여기에 <code>*</code>를 보내세요.\n\n"
             "<b>🎮 /game — 단어 게임:</b>\n"
             "• <b>🌍 일반 모드</b> — 전체 단어에서 랜덤\n"
             "• <b>🎯 맞춤 모드</b> — 토픽과 섹션 선택\n"
@@ -241,10 +242,11 @@ ALL_TEXTS = {
             "간격 선택 (5/10/15/30/60분)\n"
             "해당 시간마다 단어 10개 자동 전송\n\n"
             "<b>📂 /bo'limlar — 섹션:</b>\n"
-            "토픽 → 섹션 → 문항별 단어 보기\n\n"
+            "토픽 → 섹션별 단어 보기\n"
+            "토픽과 섹션마다 단어 수 표시\n\n"
             "<b>📄 /exam_doc — 시험 파일:</b>\n"
             "PDF 형식으로 시험지 생성\n"
-            "각 단어마다 4개 선택지\n\n"
+            "(질문 칸은 채워지고, 답안 칸은 직접 쓰도록 비어 있음)\n\n"
             "<b>📥 /download_words — 사전 다운로드:</b>\n"
             "• PDF (한국어 → 우즈베크어)\n"
             "• PDF (우즈베크어 → 한국어)\n"
@@ -252,14 +254,18 @@ ALL_TEXTS = {
             "• JSON 형식\n\n"
             "<b>📊 통계:</b>\n"
             "메인 메뉴 → 통계 버튼에서 확인\n"
-            "정답/오답 수와 순위 표시"
+            "정답/오답 수와 순위 표시\n\n"
+            "<b>🐞 버그 기록:</b>\n"
+            "<code>..내용</code> — 버그 기록\n"
+            "<code>..list</code> — 목록, <code>..file</code> — 파일\n"
+            "<code>..del 3</code> 또는 <code>..del 1,3</code> — 삭제, <code>..clear</code> — 전체 삭제"
         ),
         "game_select_mode": "🎮 <b>게임 모드 선택:</b>",
         "btn_general_mode": "🌍 일반 모드",
         "btn_custom_mode": "🎯 맞춤 모드",
         "btn_star_mode": "⭐ 별표 단어",
         "btn_unknown_mode": "❌ 모르는 단어",
-        "no_star_words": "❌ 별표 단어가 없습니다!\n\n💡 단어 추가 시 *로 시작:\n<code>*안녕 salom</code>",
+        "no_star_words": "❌ 별표 단어가 없습니다!\n\n💡 사전 봇에서 단어 추가 시 *로 시작:\n<code>*안녕 salom</code>",
         "no_unknown_words": "❌ 모르는 단어가 없습니다! 모두 알고 있습니다 🎉",
         "game_select_topic": "📚 <b>토픽 선택:</b>",
         "game_select_section": "📖 <b>섹션 선택:</b>\n<i>{topic}</i>",
@@ -284,8 +290,6 @@ ALL_TEXTS = {
         "admin_unblock": "✅ 차단 해제",
         "chapters_select_topic": "📚 <b>토픽 선택:</b>",
         "chapters_select_section": "📖 <b>{topic}</b>\n\n섹션 선택:",
-        "chapters_select_chapter": "📖 <b>{topic} > {section}</b>\n\n질문 선택:",
-        "chapters_words": "📝 <b>{topic} > {section} > {chapter}</b>\n\n단어:\n\n{words}",
         "chapters_no_words": "❌ 이 섹션에 단어가 없습니다!",
         "blocked_message": "🚫 차단되었습니다.\n이유: {reason}",
     }
@@ -419,14 +423,23 @@ def get_chapters_topics_keyboard(user_id: int, lang: str) -> InlineKeyboardMarku
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
 
 
-def get_chapters_sections_keyboard(user_id: int, topic: str, lang: str) -> InlineKeyboardMarkup:
+def get_chapters_sections_keyboard(user_id: int, topic: str, lang: str, counts: dict = None) -> InlineKeyboardMarkup:
+    counts = counts or {}
+    names = {
+        'reading': '📖 Reading',
+        'writing': '✍️ Writing',
+        'listening': '🎧 Listening',
+    }
     sections = dict_handler.get_topic_sections(user_id, topic)
     keyboard = []
     for section in sections:
-        keyboard.append([InlineKeyboardButton(text=f"📖 {section.title()}", callback_data=f"section_{topic}_{section}")])
+        title = names.get(section, f"📖 {section.title()}")
+        keyboard.append([InlineKeyboardButton(
+            text=f"{title} — {counts.get(section, 0)}",
+            callback_data=f"section_{topic}_{section}"
+        )])
     keyboard.append([InlineKeyboardButton(text=get_text(lang, "back"), callback_data="chapters_main")])
     return InlineKeyboardMarkup(inline_keyboard=keyboard)
-
 
 def get_language_keyboard() -> InlineKeyboardMarkup:
     keyboard = [
@@ -1093,13 +1106,26 @@ async def game_custom_mode(callback: CallbackQuery, state: FSMContext):
     user_id = callback.from_user.id
     lang = await user_db.get_language(user_id) or "uz"
     topics = dict_handler.get_all_topics(user_id)
-    if not topics:
-        await callback.answer(get_text(lang, "no_topics"), show_alert=True)
+
+    keyboard = []
+    for topic in topics:
+        total = sum(_section_counts(user_id, topic).values())
+        if total > 0:
+            keyboard.append([InlineKeyboardButton(
+                text=f"📚 {topic} — {total} ta",
+                callback_data=f"game_topic_{topic}"
+            )])
+
+    if not keyboard:
+        await callback.answer(get_text(lang, "no_words"), show_alert=True)
         return
-    keyboard = [[InlineKeyboardButton(text=f"📚 {topic}", callback_data=f"game_topic_{topic}")] for topic in topics]
+
     keyboard.append([InlineKeyboardButton(text="◀️ Orqaga", callback_data="game_back_to_mode")])
     await state.set_state(GameModeState.selecting_topic)
-    await callback.message.edit_text(get_text(lang, "game_select_topic"), reply_markup=InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML")
+    await callback.message.edit_text(
+        get_text(lang, "game_select_topic"),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML"
+    )
     await callback.answer()
 
 
@@ -1109,18 +1135,24 @@ async def game_select_topic(callback: CallbackQuery, state: FSMContext):
     lang = await user_db.get_language(user_id) or "uz"
     topic = callback.data.replace("game_topic_", "")
 
-    sections = dict_handler.get_topic_sections(user_id, topic)
-    if not sections:
-        await callback.answer(get_text(lang, "no_sections"), show_alert=True)
+    counts = {s: c for s, c in _section_counts(user_id, topic).items() if c > 0}
+    if not counts:
+        await callback.answer(get_text(lang, "no_words"), show_alert=True)
         return
 
-    keyboard = [[InlineKeyboardButton(text=f"📖 {s.title()}", callback_data=f"game_section_{topic}_{s}")] for s in sections]
+    keyboard = [
+        [InlineKeyboardButton(
+            text=f"{SECTION_TITLES.get(s, s.title())} — {c} ta",
+            callback_data=f"game_section_{topic}_{s}"
+        )]
+        for s, c in counts.items()
+    ]
     keyboard.append([InlineKeyboardButton(text="◀️ Orqaga", callback_data="game_mode_custom")])
 
     await state.set_state(GameModeState.selecting_section)
     await state.update_data(selected_topic=topic)
     await callback.message.edit_text(
-        get_text(lang, "game_select_section", topic=topic),
+        f"📖 <b>{topic.upper()}</b>\n📚 Jami: <b>{sum(counts.values())}</b> ta so'z\n\nBo'limni tanlang:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=keyboard), parse_mode="HTML"
     )
     await callback.answer()
@@ -1128,11 +1160,13 @@ async def game_select_topic(callback: CallbackQuery, state: FSMContext):
 
 @router.callback_query(F.data.startswith("game_section_"))
 async def game_select_section(callback: CallbackQuery, state: FSMContext):
-    """Bo'lim tanlandi - endi to'g'ridan-to'g'ri yo'nalish so'raymiz (oraliq talab qilinmaydi)"""
+    """Bo'lim tanlandi - yo'nalish so'raymiz"""
     parts = callback.data.replace("game_section_", "").split("_", 1)
     topic = parts[0]
     section = parts[1]
+    user_id = callback.from_user.id
 
+    count = len(dict_handler.get_words_pool(user_id, topic=topic, section=section))
     await state.update_data(selected_topic=topic, selected_section=section)
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
@@ -1141,7 +1175,8 @@ async def game_select_section(callback: CallbackQuery, state: FSMContext):
         [InlineKeyboardButton(text="◀️ Orqaga", callback_data=f"game_topic_{topic}")]
     ])
     await callback.message.edit_text(
-        f"📚 <b>{topic} › {section.title()}</b>\n\n🎮 Tarjima yo'nalishini tanlang:",
+        f"📚 <b>{topic.upper()} › {SECTION_TITLES.get(section, section.title())}</b>\n"
+        f"📊 Jami: <b>{count}</b> ta so'z\n\n🎮 Tarjima yo'nalishini tanlang:",
         reply_markup=keyboard, parse_mode="HTML"
     )
     await callback.answer()
@@ -1470,10 +1505,20 @@ async def auto_custom_mode(callback: CallbackQuery, state: FSMContext):
     user_id = callback.from_user.id
     lang = await user_db.get_language(user_id) or "uz"
     topics = dict_handler.get_all_topics(user_id)
-    if not topics:
-        await callback.answer(get_text(lang, "no_topics"), show_alert=True)
+
+    keyboard = []
+    for t in topics:
+        total = sum(_section_counts(user_id, t).values())
+        if total > 0:
+            keyboard.append([InlineKeyboardButton(
+                text=f"📚 {t} — {total} ta",
+                callback_data=f"auto_topic_{t}"
+            )])
+
+    if not keyboard:
+        await callback.answer(get_text(lang, "no_words"), show_alert=True)
         return
-    keyboard = [[InlineKeyboardButton(text=f"📚 {t}", callback_data=f"auto_topic_{t}")] for t in topics]
+
     keyboard.append([InlineKeyboardButton(text="◀️ Orqaga", callback_data="auto_back_to_mode")])
     await state.set_state(AutoPlayState.selecting_topic)
     await callback.message.edit_text(
@@ -1489,16 +1534,25 @@ async def auto_select_topic(callback: CallbackQuery, state: FSMContext):
     user_id = callback.from_user.id
     lang = await user_db.get_language(user_id) or "uz"
     topic = callback.data.replace("auto_topic_", "")
-    sections = dict_handler.get_topic_sections(user_id, topic)
-    if not sections:
-        await callback.answer(get_text(lang, "no_sections"), show_alert=True)
+
+    counts = {s: c for s, c in _section_counts(user_id, topic).items() if c > 0}
+    if not counts:
+        await callback.answer(get_text(lang, "no_words"), show_alert=True)
         return
+
     await state.update_data(topic=topic)
-    keyboard = [[InlineKeyboardButton(text=f"📖 {s.title()}", callback_data=f"auto_section_{s}")] for s in sections]
+    keyboard = [
+        [InlineKeyboardButton(
+            text=f"{SECTION_TITLES.get(s, s.title())} — {c} ta",
+            callback_data=f"auto_section_{s}"
+        )]
+        for s, c in counts.items()
+    ]
     keyboard.append([InlineKeyboardButton(text="◀️ Orqaga", callback_data="auto_mode_custom")])
+
     await state.set_state(AutoPlayState.selecting_section)
     await callback.message.edit_text(
-        get_text(lang, "game_select_section_only", topic=topic),
+        f"📖 <b>{topic.upper()}</b>\n📚 Jami: <b>{sum(counts.values())}</b> ta so'z\n\nBo'limni tanlang:",
         reply_markup=InlineKeyboardMarkup(inline_keyboard=keyboard),
         parse_mode="HTML"
     )
@@ -1508,15 +1562,23 @@ async def auto_select_topic(callback: CallbackQuery, state: FSMContext):
 @router.callback_query(F.data.startswith("auto_section_"))
 async def auto_select_section(callback: CallbackQuery, state: FSMContext):
     section = callback.data.replace("auto_section_", "")
+    user_id = callback.from_user.id
     data = await state.get_data()
+    topic = data.get('topic')
     await state.update_data(section=section)
+
+    count = len(dict_handler.get_words_pool(user_id, topic=topic, section=section))
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🇺🇿 Uz → 🇰🇷 Ko", callback_data="auto_dir_custom_uz_ko")],
         [InlineKeyboardButton(text="🇰🇷 Ko → 🇺🇿 Uz", callback_data="auto_dir_custom_ko_uz")],
-        [InlineKeyboardButton(text="◀️ Orqaga", callback_data=f"auto_topic_{data.get('topic')}")]
+        [InlineKeyboardButton(text="◀️ Orqaga", callback_data=f"auto_topic_{topic}")]
     ])
-    await callback.message.edit_text("🤖 <b>Avtomatik rejim uchun yo'nalishni tanlang:</b>", reply_markup=keyboard, parse_mode="HTML")
+    await callback.message.edit_text(
+        f"📚 <b>{str(topic).upper()} › {SECTION_TITLES.get(section, section.title())}</b>\n"
+        f"📊 Jami: <b>{count}</b> ta so'z\n\n🤖 Avtomatik rejim uchun yo'nalishni tanlang:",
+        reply_markup=keyboard, parse_mode="HTML"
+    )
     await callback.answer()
 
 
@@ -1728,15 +1790,40 @@ async def chapters_main_handler(callback: CallbackQuery):
     )
     await callback.answer()
 
+SECTION_TITLES = {
+    'reading': '📖 Reading',
+    'writing': '✍️ Writing',
+    'listening': '🎧 Listening',
+}
+
+
+def _section_counts(user_id: int, topic: str) -> dict:
+    """Topikdagi har bir bo'lim bo'yicha so'zlar soni"""
+    sections = dict_handler.get_topic_sections(user_id, topic)
+    return {
+        s: len(dict_handler.get_words_pool(user_id, topic=topic, section=s))
+        for s in sections
+    }
+
 
 @router.callback_query(F.data.startswith("topic_"))
 async def chapters_topic_selected(callback: CallbackQuery):
     topic = callback.data.replace("topic_", "")
     user_id = callback.from_user.id
     lang = await user_db.get_language(user_id) or "uz"
+
+    counts = _section_counts(user_id, topic)
+    total = sum(counts.values())
+
+    text = f"📖 <b>{topic.upper()}</b>\n━━━━━━━━━━━━━━━━━\n\n"
+    text += f"📚 Jami so'zlar: <b>{total}</b> ta\n\n"
+    for section, cnt in counts.items():
+        text += f"{SECTION_TITLES.get(section, section.title())}: {cnt} ta\n"
+    text += "\nBo'limni tanlang:"
+
     await callback.message.edit_text(
-        get_text(lang, "chapters_select_section", topic=topic),
-        reply_markup=get_chapters_sections_keyboard(user_id, topic, lang),
+        text,
+        reply_markup=get_chapters_sections_keyboard(user_id, topic, lang, counts),
         parse_mode="HTML"
     )
     await callback.answer()
@@ -1751,69 +1838,53 @@ async def chapters_section_selected(callback: CallbackQuery):
     user_id = callback.from_user.id
     lang = await user_db.get_language(user_id) or "uz"
 
-    data = dict_handler.load_user_data(user_id)
-    topic_key = f"Topik-{topic.replace('-topik', '')}"
+    words = dict_handler.get_words_pool(user_id, topic=topic, section=section)
+    title = SECTION_TITLES.get(section, section.title())
 
-    section_data = {}
-    if topic_key in data and section in data[topic_key]:
-        section_data = data[topic_key][section]
+    back_kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=get_text(lang, "back"), callback_data=f"topic_{topic}")]
+    ])
 
-    builder = InlineKeyboardBuilder()
-
-    for i in range(1, 50):
-        chapter_key = f"{i}-savol so'zlari"
-        word_count = len(section_data.get(chapter_key, {}))
-        btn_text = f"{i}-{word_count}"
-        builder.button(text=btn_text, callback_data=f"chapter_{topic}_{section}_{i}-savol")
-
-    builder.adjust(7)
-
-    ch50_key = "50-savol so'zlari"
-    count50 = len(section_data.get(ch50_key, {}))
-    builder.row(InlineKeyboardButton(text=f"50-{count50}", callback_data=f"chapter_{topic}_{section}_50-savol"))
-
-    builder.row(InlineKeyboardButton(text=get_text(lang, "back"), callback_data=f"topic_{topic}"))
-
-    await callback.message.edit_text(
-        text=f"📚 <b>{topic.upper()} | {section.upper()}</b>\n\nFormat: [Savol]-[So'zlar soni]",
-        reply_markup=builder.as_markup(),
-        parse_mode="HTML"
+    header = (
+        f"📖 <b>{topic.upper()} › {title}</b>\n"
+        f"━━━━━━━━━━━━━━━━━\n\n"
+        f"📊 Jami: <b>{len(words)}</b> ta so'z\n\n"
     )
-    await callback.answer()
-
-
-@router.callback_query(F.data.startswith("chapter_"))
-async def chapters_chapter_selected(callback: CallbackQuery):
-    parts = callback.data.replace("chapter_", "").split("_", 2)
-    topic = parts[0]
-    section = parts[1]
-    chapter = parts[2]
-
-    user_id = callback.from_user.id
-    lang = await user_db.get_language(user_id) or "uz"
-
-    words = dict_handler.get_chapter_words(user_id, topic, section, chapter)
 
     if not words:
-        ch_num = chapter.split("-")[0]
-        await callback.answer(f"⚠️ {ch_num}-savolda so'zlar yo'q", show_alert=True)
+        await callback.message.edit_text(header + "❌ Bu bo'limda so'zlar yo'q!", parse_mode="HTML", reply_markup=back_kb)
+        await callback.answer()
         return
 
-    text = f"📚 <b>{chapter.replace('-', ' ').title()}</b>\n\n"
-    for korean, uzbek in words.items():
-        korean_display = korean.lstrip('*')
-        uzbek_display = uzbek.lstrip('*')
-        text += f"🇰🇷 {korean_display} – 🇺🇿 {uzbek_display}\n"
-    text += f"\n📊 {get_text(lang, 'statistics')}: {len(words)}"
+    # Telegram chegarasi (4096) uchun bir nechta xabarga bo'lamiz
+    lines = []
+    for idx, w in enumerate(words, 1):
+        star = "⭐ " if (w['korean'].startswith('*') or w['uzbek'].startswith('*')) else ""
+        kr = w['korean'].lstrip('*')
+        uz = w['uzbek'].lstrip('*')
+        lines.append(f"{idx}. {star}{kr} – {uz}\n")
 
+    chunks, current = [], header
+    for line in lines:
+        if len(current) + len(line) > 3800:
+            chunks.append(current)
+            current = ""
+        current += line
+    chunks.append(current)
+
+    # Birinchi bo'lak mavjud xabarni almashtiradi, qolganlari yangi xabar bo'ladi.
+    # "Ortga" tugmasi oxirgi bo'lakda.
+    last = len(chunks) - 1
     await callback.message.edit_text(
-        text, parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=get_text(lang, "back"), callback_data=f"section_{topic}_{section}")]
-        ])
+        chunks[0], parse_mode="HTML",
+        reply_markup=back_kb if last == 0 else None
     )
+    for i in range(1, len(chunks)):
+        await callback.message.answer(
+            chunks[i], parse_mode="HTML",
+            reply_markup=back_kb if i == last else None
+        )
     await callback.answer()
-
 
 # ==================== ADMIN PANEL ====================
 

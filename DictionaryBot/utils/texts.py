@@ -14,7 +14,7 @@ TEXTS = {
         # YANGI TOPIK
         'add_topic_button': '➕ ADD',
         'enter_topic_number': '📚 YANGI TOPIK YARATISH\n\nTopik raqamini kiriting:\n(masalan: 43)',
-        'topic_created': '✅ Topik-{} yaratildi!\n\n📁 Reading: 1-50 (50 ta bo\'sh savol)\n📁 Writing: 51-54 (4 ta bo\'sh savol)\n📁 Listening: 1-50 (50 ta bo\'sh savol)',
+        'topic_created': '✅ Topik-{} yaratildi!\n\n📖 Reading\n✍️ Writing\n🎧 Listening\n\nBo\'limni tanlab, so\'z qo\'shing.',
         'topic_exists': '❌ Topik-{} allaqachon mavjud!',
         'invalid_topic_number': '❌ Noto\'g\'ri raqam. Faqat raqam kiriting (masalan: 43)',
         
@@ -123,7 +123,6 @@ TEXTS = {
         'word_updated': '📝 Yangilandi: {old} → {new}',
         
         # XATOLAR
-        'error_no_location': '⚠️ Avval topik va bo\'lim tanlang\n\nMisol: >35r',
         'error_format': '❌ Format xato!',
         'error_not_found': '❌ Topilmadi',
         
@@ -131,18 +130,12 @@ TEXTS = {
         'help_title': '📚 YORDAM — FOYDALANISH YO\'RIQNOMASI',
         'help_add': (
             '➕ <b>SO\'Z QO\'SHISH</b>\n'
-            'Topik va savol ichiga kirib, har qatorda yozing:\n'
+            '📂 BO\'LIMLAR → topik → bo\'lim (Reading / Writing / Listening) ga kiring, '
+            '<b>➕ So\'z qo\'shish</b> tugmasini bosing va har qatorda yozing:\n'
             '<code>안녕 salom</code>\n'
             '<code>감사합니다 rahmat</code>\n'
-            '(Koreys va o\'zbek orasida bo\'sh joy bo\'lsin)'
-        ),
-        'help_navigate': (
-            '📂 <b>TOPIK VA SAVOL TANLASH</b>\n'
-            'Tezkor o\'tish:\n'
-            '<code>&gt;35r</code>  — 35-topik, Reading\n'
-            '<code>&gt;35w</code>  — 35-topik, Writing\n'
-            '<code>&gt;35l</code>  — 35-topik, Listening\n'
-            'Keyin savol raqamini tanlang (masalan: <code>12</code>)'
+            '(Koreys va o\'zbek orasida bo\'sh joy bo\'lsin)\n'
+            '⭐ Muhim so\'z uchun boshiga <code>*</code> qo\'ying: <code>*안녕 salom</code>'
         ),
         'help_search': (
             '🔍 <b>SO\'Z QIDIRISH</b>\n'
@@ -166,12 +159,11 @@ TEXTS = {
         ),
         'help_delete': (
             '🗑 <b>SO\'Z O\'CHIRISH</b>\n'
-            'Savol ichiga kirib 🗑 tugmasini bosing, so\'ng:\n'
-            '<code>1</code>  — birinchi so\'zni o\'chirish\n'
+            'Bo\'lim ichida <b>🗑 So\'z o\'chirish</b> tugmasini bosing, so\'ng:\n'
+            '<code>1</code>  — ro\'yxatdagi 1-so\'zni o\'chirish\n'
             '<code>1,3,5</code>  — bir nechtasini o\'chirish\n'
-            '<code>안녕</code>  — nomidan o\'chirish\n'
-            '<code>안녕,감사합니다</code>  — bir nechtasini nomidan\n'
-            '<code>rmall</code>  — shu savoldagi <b>BARCHA</b> so\'zlarni '
+            '<code>안녕</code>  — so\'zning o\'zi bilan\n'
+            '<code>rmall</code>  — shu bo\'limdagi <b>BARCHA</b> so\'zlarni '
             'o\'chirish (avval tasdiqlash so\'raladi)\n'
             '⚠️ Har safar faqat <b>bitta</b> o\'chirish amali bajariladi — '
             'yana o\'chirish uchun 🗑 tugmasini qaytadan bosing'
@@ -185,7 +177,7 @@ TEXTS = {
             '━━━━━━━━━━━━━━━━━\n'
             '💡 <b>ESLATMALAR:</b>\n'
             '• Qidirish, yulduzli so\'zlar va tahrirlash <b>har yerdan</b> ishlaydi\n'
-            '• So\'z o\'chirish faqat <b>savol ichida</b> ishlaydi\n'
+            '• So\'z qo\'shish va o\'chirish faqat <b>bo\'lim ichida</b> ishlaydi\n'
             '• <b>/status</b> — tizim holati (Admin)\n'
             '• <b>/help</b> — shu yo\'riqnomani qayta ko\'rish'
         ),
@@ -226,7 +218,7 @@ TEXTS = {
         # YANGI TOPIK
         'add_topic_button': '➕ 추가',
         'enter_topic_number': '📚 새 토픽 만들기\n\n토픽 번호를 입력하세요:\n(예: 43)',
-        'topic_created': '✅ 토픽-{} 생성 완료!\n\n📁 Reading: 1-50 (50개 빈 질문)\n📁 Writing: 51-54 (4개 빈 질문)\n📁 Listening: 1-50 (50개 빈 질문)',
+        'topic_created': '✅ 토픽-{} 생성 완료!\n\n📖 읽기\n✍️ 쓰기\n🎧 듣기\n\n섹션을 선택해서 단어를 추가하세요.',
         'topic_exists': '❌ 토픽-{}이(가) 이미 있습니다!',
         'invalid_topic_number': '❌ 잘못된 번호입니다. 숫자만 입력하세요 (예: 43)',
         
@@ -343,19 +335,14 @@ TEXTS = {
         'help_title': '📚 도움말 — 사용 가이드',
         'help_add': (
             '➕ <b>단어 추가</b>\n'
-            '토픽과 질문 안에서 각 줄에 입력:\n'
+            '📂 섹션 → 토픽 → 분야(읽기 / 쓰기 / 듣기)에 들어가서 '
+            '<b>➕ 단어 추가</b> 버튼을 누르고 각 줄에 입력:\n'
             '<code>안녕 salom</code>\n'
             '<code>감사합니다 rahmat</code>\n'
-            '(한국어와 우즈베크어 사이에 공백 필요)'
+            '(한국어와 우즈베크어 사이에 공백 필요)\n'
+            '⭐ 중요 단어는 앞에 <code>*</code>: <code>*안녕 salom</code>'
         ),
-        'help_navigate': (
-            '📂 <b>토픽 및 질문 선택</b>\n'
-            '빠른 이동:\n'
-            '<code>&gt;35r</code>  — 35번 토픽, Reading\n'
-            '<code>&gt;35w</code>  — 35번 토픽, Writing\n'
-            '<code>&gt;35l</code>  — 35번 토픽, Listening\n'
-            '그 후 질문 번호 선택 (예: <code>12</code>)'
-        ),
+
         'help_search': (
             '🔍 <b>단어 검색</b>\n'
             '어디서나 바로 입력:\n'
@@ -377,12 +364,11 @@ TEXTS = {
         ),
         'help_delete': (
             '🗑 <b>단어 삭제</b>\n'
-            '질문 안에서 🗑 버튼을 누른 후:\n'
-            '<code>1</code>  — 첫 번째 단어 삭제\n'
+            '분야 안에서 <b>🗑 단어 삭제</b> 버튼을 누른 후:\n'
+            '<code>1</code>  — 목록의 1번 단어 삭제\n'
             '<code>1,3,5</code>  — 여러 개 삭제\n'
             '<code>안녕</code>  — 단어명으로 삭제\n'
-            '<code>안녕,감사합니다</code>  — 여러 개 단어명으로\n'
-            '<code>rmall</code>  — 이 질문의 <b>모든</b> 단어 삭제 '
+            '<code>rmall</code>  — 이 분야의 <b>모든</b> 단어 삭제 '
             '(먼저 확인을 요청함)\n'
             '⚠️ 한 번에 <b>하나</b>의 삭제 동작만 실행됩니다 — 다시 '
             '삭제하려면 🗑 버튼을 다시 누르세요'
@@ -396,7 +382,7 @@ TEXTS = {
             '━━━━━━━━━━━━━━━━━\n'
             '💡 <b>참고사항:</b>\n'
             '• 검색, 중요 단어, 수정은 <b>어디서나</b> 가능\n'
-            '• 단어 삭제는 <b>질문 안에서만</b> 작동\n'
+            '• 단어 추가/삭제는 <b>분야 안에서만</b> 작동\n'
             '• <b>/status</b> — 시스템 상태 (관리자)\n'
             '• <b>/help</b> — 이 가이드 다시 보기'
         ),

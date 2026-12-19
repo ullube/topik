@@ -68,7 +68,6 @@ def get_help_text(user_id):
     header = f"<b>{get_text(user_id, 'help_title')}</b>\n"
     header += "━━━━━━━━━━━━━━━━━\n\n"
     body  = f"{get_text(user_id, 'help_add')}\n\n"
-    body += f"{get_text(user_id, 'help_navigate')}\n\n"
     body += f"{get_text(user_id, 'help_search')}\n\n"
     body += f"{get_text(user_id, 'help_edit')}\n\n"
     body += f"{get_text(user_id, 'help_delete')}\n\n"
@@ -112,6 +111,75 @@ def check_and_notify_blocked(uid):
         bot.send_message(uid, "🚫 Siz administrator tomonidan bloklangansiz.\nBot bilan ishlash imkoni yo'q.")
         return True
     return False
+
+# ============================================
+# BO'LIM SAHIFALARI (savol raqamlarisiz)
+# ============================================
+
+SECTION_MAP = {'r': 'reading', 'w': 'writing', 'l': 'listening'}
+SECTION_TITLES = {'r': '📖 Reading', 'w': '✍️ Writing', 'l': '🎧 Listening'}
+
+
+def _q_sort_key(q_key):
+    m = re.match(r"(\d+)", q_key)
+    return int(m.group(1)) if m else 0
+
+
+def get_section_words(data, topic_key, section_name):
+    """Bo'limdagi BARCHA savollardagi so'zlar: [(savol_kaliti, koreys, o'zbek), ...]"""
+    result = []
+    sec = data.get(topic_key, {}).get(section_name, {})
+    for q_key in sorted(sec.keys(), key=_q_sort_key):
+        for kr, uz in sec[q_key].items():
+            result.append((q_key, kr, uz))
+    return result
+
+
+def build_topic_page(uid, topic_num):
+    """Topik sahifasi: jami so'zlar + har bir bo'lim soni"""
+    data = load_user_data(uid)
+    topic_key = f'Topik-{topic_num}'
+    counts = {s: len(get_section_words(data, topic_key, name)) for s, name in SECTION_MAP.items()}
+    total = sum(counts.values())
+
+    msg = f"📖 <b>{topic_num}-TOPIK</b>\n"
+    msg += "━━━━━━━━━━━━━━━━━\n\n"
+    msg += f"📚 Jami so'zlar: <b>{total}</b> ta\n\n"
+    msg += f"📖 Reading: {counts['r']} ta\n"
+    msg += f"✍️ Writing: {counts['w']} ta\n"
+    msg += f"🎧 Listening: {counts['l']} ta\n\n"
+    msg += get_text(uid, 'select_section_inline')
+    return msg, get_sections_inline(topic_num, uid, counts)
+
+
+def build_section_page(uid, topic_num, section_type, note=""):
+    """Bo'lim sahifasi: so'zlar soni, ro'yxat, tugmalar"""
+    data = load_user_data(uid)
+    topic_key = f'Topik-{topic_num}'
+    words = get_section_words(data, topic_key, SECTION_MAP[section_type])
+
+    msg = f"📖 <b>{topic_num}-TOPIK > {SECTION_TITLES[section_type]}</b>\n"
+    msg += "━━━━━━━━━━━━━━━━━\n\n"
+    if note:
+        msg += note + "\n\n"
+    msg += f"📊 Jami: <b>{len(words)}</b> ta so'z\n\n"
+
+    if words:
+        lines = ""
+        shown = 0
+        for idx, (_, kr, uz) in enumerate(words, 1):
+            line = f"{idx}. {kr} → {uz}\n"
+            if len(msg) + len(lines) + len(line) > 3600:
+                break
+            lines += line
+            shown += 1
+        msg += lines
+        if shown < len(words):
+            msg += f"\n... va yana {len(words) - shown} ta (nomi bilan o'chirsa bo'ladi)"
+    else:
+        msg += get_text(uid, 'words_empty')
+
+    return msg, get_section_actions_inline(topic_num, section_type, uid, bool(words))
 
 # ============================================
 # START VA AUTENTIFIKATSIYA
@@ -261,22 +329,14 @@ def sections_handler(message):
         return
     
     data = load_user_data(uid)
-    
-    if not data:
-        bot.send_message(uid, get_text(uid, 'no_topics'))
-        return
-    
-    # Topiklar ro'yxati
+
+    # Topiklar ro'yxati (bo'sh bo'lsa ham ADD tugmasi chiqadi)
     topics = []
     for topic_key in data.keys():
         if topic_key.startswith("Topik-"):
             topic_num = topic_key.replace("Topik-", "")
             if topic_num.isdigit():
                 topics.append(int(topic_num))
-    
-    if not topics:
-        bot.send_message(uid, get_text(uid, 'no_topics'))
-        return
     
     # Inline klaviatura
     markup = get_topics_inline(topics, uid)
@@ -419,86 +479,27 @@ def callback_handler(call):
     # ============================================
     if data_str.startswith('topic_'):
         topic_num = data_str.replace('topic_', '')
-        
-        # Bo'limlar inline
-        markup = get_sections_inline(topic_num, uid)
-        
-        msg = get_text(uid, 'topic_header').format(topic_num) + '\n\n'
-        msg += get_text(uid, 'select_section_inline')
-        
+        user_context.pop(uid, None)
+
+        msg, markup = build_topic_page(uid, topic_num)
         bot.edit_message_text(
-            msg,
-            uid,
-            call.message.id,
-            reply_markup=markup
+            msg, uid, call.message.id,
+            parse_mode='HTML', reply_markup=markup
         )
     
     # ============================================
     # BO'LIM TANLASH: section_35_r (SO'ZLAR SONI BILAN)
     # ============================================
     elif data_str.startswith('section_'):
-        parts = data_str.split('_')  # ['section', '35', 'r']
+        parts = data_str.split('_')  # ['section', '83', 'r']
         topic_num = parts[1]
-        section_type = parts[2]  # r/w/l
-        
-        # Savol turi nomi
-        section_names = {
-            'r': 'READING',
-            'w': 'WRITING',
-            'l': 'LISTENING'
-        }
-        section_name = section_names[section_type]
-        
-        # Ma'lumotlarni yuklash
-        data = load_user_data(uid)
-        topic_key = f'Topik-{topic_num}'
-        
-        # Bo'lim nomi
-        section_map = {
-            'r': 'reading',
-            'w': 'writing',
-            'l': 'listening'
-        }
-        section = section_map[section_type]
-        
-        # So'zlar sonini hisoblash har bir savol uchun
-        questions_data = {}
-        
-        if topic_key in data and section in data[topic_key]:
-            questions = data[topic_key][section]
-            
-            # Savol raqamlarini aniqlash
-            if section_type == 'w':
-                question_range = range(51, 55)  # 51-54
-            else:
-                question_range = range(1, 51)   # 1-50
-            
-            for q_num in question_range:
-                q_key = f"{q_num}-savol so'zlari"
-                if q_key in questions:
-                    questions_data[q_num] = len(questions[q_key])
-                else:
-                    questions_data[q_num] = 0
-        
-        # Savollar inline - so'zlar soni bilan
-        markup = get_questions_inline(topic_num, section_type, uid, questions_data)
-        
-        # Statistika
-        total_questions = len([q for q in questions_data.values() if q > 0])
-        total_words = sum(questions_data.values())
-        
-        msg = f"📖 <b>{topic_num}-TOPIK > {section_name}</b>\n"
-        msg += "━━━━━━━━━━━━━━━━━\n\n"
-        msg += f"📊 So'zli savollar: {total_questions} ta\n"
-        msg += f"📚 Jami so'zlar: {total_words} ta\n\n"
-        msg += get_text(uid, 'select_question')
-        
+        section_type = parts[2]
+        user_context.pop(uid, None)
+
+        msg, markup = build_section_page(uid, topic_num, section_type)
         bot.edit_message_text(
-            msg,
-            uid,
-            call.message.id,
-            parse_mode='HTML',
-            reply_markup=markup
+            msg, uid, call.message.id,
+            parse_mode='HTML', reply_markup=markup
         )
     
     # ============================================
@@ -573,67 +574,47 @@ def callback_handler(call):
     # SO'Z QO'SHISH: add_word_35_r_13
     # ============================================
     elif data_str.startswith('add_word_'):
-        parts = data_str.split('_')  # ['add', 'word', '35', 'r', '13']
+        parts = data_str.split('_')  # ['add','word','83','r','1']
         topic_num = parts[2]
         section_type = parts[3]
         question_num = parts[4]
-        
-        section_display = {
-            'r': 'Reading',
-            'w': 'Writing',
-            'l': 'Listening'
-        }
-        
-        msg = get_text(uid, 'enter_words').format(
-            topic_num,
-            section_display[section_type],
-            question_num
-        )
-        
+
+        msg = f"📍 <b>{topic_num}-topik > {SECTION_TITLES[section_type]}</b>\n\n"
+        msg += "So'zlarni yuboring (har qatorda bittadan):\n\n"
+        msg += "<code>안녕 salom</code>\n<code>감사합니다 rahmat</code>\n\n"
+        msg += "⭐ Muhim so'z uchun boshiga <code>*</code> qo'ying."
         bot.send_message(uid, msg, parse_mode='HTML')
-        
-        # Context saqlash
+
         user_context[uid] = {
             'action': 'add_word',
             'topic': topic_num,
             'section': section_type,
             'question': question_num
         }
-        
         bot.answer_callback_query(call.id)
     
     # ============================================
     # SO'Z O'CHIRISH: remove_word_35_r_13
     # ============================================
     elif data_str.startswith('remove_word_'):
-        parts = data_str.split('_')  # ['remove', 'word', '35', 'r', '13']
+        parts = data_str.split('_')  # ['remove','word','83','r','all']
         topic_num = parts[2]
         section_type = parts[3]
-        question_num = parts[4]
-        
-        section_display = {
-            'r': 'Reading',
-            'w': 'Writing',
-            'l': 'Listening'
-        }
-        
-        msg = get_text(uid, 'enter_word_to_remove').format(
-            topic_num,
-            section_display[section_type],
-            question_num
-        )
-        msg += get_text(uid, 'rmall_hint')
-        
+
+        msg = f"📍 <b>{topic_num}-topik > {SECTION_TITLES[section_type]}</b>\n\n"
+        msg += "O'chiriladigan so'z(lar)ni yozing:\n\n"
+        msg += "<code>1</code> — raqami bo'yicha\n"
+        msg += "<code>1,3,5</code> — bir nechtasi\n"
+        msg += "<code>안녕</code> — so'zning o'zi bilan\n"
+        msg += "<code>rmall</code> — shu bo'limdagi <b>hammasini</b> (tasdiqlash so'raladi)"
         bot.send_message(uid, msg, parse_mode='HTML')
-        
-        # Context saqlash
+
         user_context[uid] = {
             'action': 'remove_word',
             'topic': topic_num,
             'section': section_type,
-            'question': question_num
+            'question': 'all'
         }
-        
         bot.answer_callback_query(call.id)
     
     # ============================================
@@ -757,17 +738,12 @@ def callback_handler(call):
     # Bo'limlarga qaytish
     elif data_str.startswith('back_sections_'):
         topic_num = data_str.replace('back_sections_', '')
-        
-        markup = get_sections_inline(topic_num, uid)
-        
-        msg = get_text(uid, 'topic_header').format(topic_num) + '\n\n'
-        msg += get_text(uid, 'select_section_inline')
-        
+        user_context.pop(uid, None)
+
+        msg, markup = build_topic_page(uid, topic_num)
         bot.edit_message_text(
-            msg,
-            uid,
-            call.message.id,
-            reply_markup=markup
+            msg, uid, call.message.id,
+            parse_mode='HTML', reply_markup=markup
         )
     
     # Savollarga qaytish
@@ -835,49 +811,40 @@ def callback_handler(call):
     # ============================================
     elif data_str.startswith('confirm_rmall_'):
         parts = data_str.replace('confirm_rmall_', '').split('_')
-        topic_num, section_type, question_num = parts[0], parts[1], parts[2]
-        
+        topic_num, section_type = parts[0], parts[1]
+
         topic_key = f'Topik-{topic_num}'
-        section_map = {'r': 'reading', 'w': 'writing', 'l': 'listening'}
-        section_name = section_map[section_type]
-        question_key = f'{question_num}-savol so\'zlari'
-        
+        section_name = SECTION_MAP[section_type]
+
         data = load_user_data(uid)
-        
-        if not (topic_key in data and section_name in data[topic_key] and question_key in data[topic_key][section_name]):
-            bot.answer_callback_query(call.id, "❌ Topilmadi!")
-            return
-        
-        all_words = data[topic_key][section_name][question_key]
-        removed_count = len(all_words)
-        section_display = {'r': 'Reading', 'w': 'Writing', 'l': 'Listening'}
-        
+        sec = data.get(topic_key, {}).get(section_name, {})
+        removed_count = sum(len(w) for w in sec.values())
+
         if removed_count == 0:
             bot.answer_callback_query(call.id, "❌ So'zlar yo'q!")
             return
-        
+
         # Backup (tiklash uchun)
-        create_backup(uid, 'question_words', dict(all_words), f"{topic_num}_{section_type}_{question_num}")
-        
-        data[topic_key][section_name][question_key] = {}
+        create_backup(uid, 'section_words', {k: dict(v) for k, v in sec.items()}, f"{topic_num}_{section_type}")
+
+        for q_key in sec:
+            sec[q_key] = {}
         save_user_data(uid, data)
-        
-        msg = f"📍 <b>{topic_num}-topik > {section_display[section_type]} > {question_num}-savol</b>\n"
-        msg += "━━━━━━━━━━━━━━━━━\n\n"
-        msg += f"🗑 <b>Barcha so'zlar o'chirildi! ({removed_count} ta)</b>\n\n"
-        msg += get_text(uid, 'words_empty')
-        
-        markup = get_question_actions_inline(topic_num, section_type, question_num, False, uid)
-        
-        bot.edit_message_text(
-            msg,
-            uid,
-            call.message.id,
-            parse_mode='HTML',
-            reply_markup=markup
+
+        msg, markup = build_section_page(
+            uid, topic_num, section_type,
+            note=f"🗑 <b>Barcha so'zlar o'chirildi! ({removed_count} ta)</b>"
         )
-        
+        bot.edit_message_text(msg, uid, call.message.id, parse_mode='HTML', reply_markup=markup)
         bot.answer_callback_query(call.id, "✅ O'chirildi!")
+
+    elif data_str.startswith('cancel_rmall_'):
+        parts = data_str.replace('cancel_rmall_', '').split('_')
+        topic_num, section_type = parts[0], parts[1]
+
+        msg, markup = build_section_page(uid, topic_num, section_type)
+        bot.edit_message_text(msg, uid, call.message.id, parse_mode='HTML', reply_markup=markup)
+        bot.answer_callback_query(call.id, "❌ Bekor qilindi")
     
     # ============================================
     # RMALL BEKOR QILISH: cancel_rmall_35_r_13
@@ -1401,19 +1368,10 @@ def handle_stateful_text(message, uid, text):
             'writing': {},
             'listening': {}
         }
-        
-        # Reading: 1-50
-        for i in range(1, 51):
-            data[topic_key]['reading'][f'{i}-savol so\'zlari'] = {}
-        
-        # Writing: 51-54
-        for i in range(51, 55):
-            data[topic_key]['writing'][f'{i}-savol so\'zlari'] = {}
-        
-        # Listening: 1-50
-        for i in range(1, 51):
-            data[topic_key]['listening'][f'{i}-savol so\'zlari'] = {}
-        
+        # Har bir bo'limga bitta ichki kalit (so'zlar shu yerga yoziladi)
+        data[topic_key]['reading']['1-savol so\'zlari'] = {}
+        data[topic_key]['writing']['51-savol so\'zlari'] = {}
+        data[topic_key]['listening']['1-savol so\'zlari'] = {}
         save_user_data(uid, data)
         bot.send_message(uid, get_text(uid, 'topic_created').format(topic_num))
         del user_context[uid]
@@ -1535,22 +1493,21 @@ def handle_stateful_text(message, uid, text):
         topic_num = ctx['topic']
         section_type = ctx['section']
         question_num = ctx['question']
-        
+
         topic_key = f'Topik-{topic_num}'
-        section_map = {'r': 'reading', 'w': 'writing', 'l': 'listening'}
-        section_name = section_map[section_type]
+        section_name = SECTION_MAP[section_type]
         question_key = f'{question_num}-savol so\'zlari'
-        
+
         # So'zlarni parse qilish
         words = parse_multiline_words(text)
-        
+
         if not words:
             bot.send_message(uid, get_text(uid, 'no_words_parsed'))
             return
-        
+
         # Ma'lumotlarni yuklash
         data = load_user_data(uid)
-        
+
         # Yaratish
         if topic_key not in data:
             data[topic_key] = {}
@@ -1558,29 +1515,18 @@ def handle_stateful_text(message, uid, text):
             data[topic_key][section_name] = {}
         if question_key not in data[topic_key][section_name]:
             data[topic_key][section_name][question_key] = {}
-        
+
         # So'zlarni qo'shish
         for word in words:
             data[topic_key][section_name][question_key][word['korean']] = word['uzbek']
-        
+
         save_user_data(uid, data)
-        
-        # Xabar
-        all_words = data[topic_key][section_name][question_key]
-        
-        section_display = {'r': 'Reading', 'w': 'Writing', 'l': 'Listening'}
-        
-        msg = f"📍 <b>{topic_num}-topik > {section_display[section_type]} > {question_num}-savol</b>\n"
-        msg += "━━━━━━━━━━━━━━━━━\n\n"
-        msg += f"✅ <b>{len(words)} ta so'z qo'shildi!</b>\n\n"
-        msg += "<b>📝 BARCHA SO'ZLAR:</b>\n"
-        
-        for idx, (kr, uz) in enumerate(all_words.items(), 1):
-            msg += f'{idx}. {kr} → {uz}\n'
-        
-        msg += '\n' + get_text(uid, 'words_count').format(len(all_words))
-        
-        markup = get_question_actions_inline(topic_num, section_type, question_num, True, uid)
+
+        # Xabar: bo'lim sahifasini yangilab ko'rsatamiz
+        msg, markup = build_section_page(
+            uid, topic_num, section_type,
+            note=f"✅ <b>{len(words)} ta so'z qo'shildi!</b>"
+        )
         bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
     
     # ============================================
@@ -1589,137 +1535,92 @@ def handle_stateful_text(message, uid, text):
     elif action == 'remove_word':
         topic_num = ctx['topic']
         section_type = ctx['section']
-        question_num = ctx['question']
-        
+
         topic_key = f'Topik-{topic_num}'
-        section_map = {'r': 'reading', 'w': 'writing', 'l': 'listening'}
-        section_name = section_map[section_type]
-        question_key = f'{question_num}-savol so\'zlari'
-        
+        section_name = SECTION_MAP[section_type]
+
         data = load_user_data(uid)
-        
-        if not (topic_key in data and section_name in data[topic_key] and question_key in data[topic_key][section_name]):
-            bot.send_message(uid, "❌ So'zlar topilmadi!")
+        merged = get_section_words(data, topic_key, section_name)  # [(q_key, kr, uz)]
+
+        if not merged:
+            bot.send_message(uid, "❌ Bu bo'limda so'zlar yo'q!")
+            user_context.pop(uid, None)
             return
-        
-        all_words = data[topic_key][section_name][question_key]
-        section_display = {'r': 'Reading', 'w': 'Writing', 'l': 'Listening'}
-        
-        # ------------------------------------------------------
-        # RMALL: FAQAT joriy savol/bo'limdagi barcha so'zlarni o'chirish
-        # — avval tasdiqlash so'raladi, darhol o'chirmaydi
-        # ------------------------------------------------------
+
+        # ---------- RMALL: tasdiqlash so'raladi ----------
         if text.strip().lower() == 'rmall':
-            removed_count = len(all_words)
-            
-            # State'dan chiqamiz - endi javob tugma orqali keladi
-            if uid in user_context:
-                del user_context[uid]
-            
-            if removed_count == 0:
-                bot.send_message(uid, "❌ Bu savolda so'zlar yo'q!")
-                return
-            
-            msg = f"⚠️ <b>TASDIQLASH</b>\n\n"
-            msg += f"<b>{topic_num}-topik > {section_display[section_type]} > {question_num}-savol</b>\n"
-            msg += f"ichidagi <b>barcha {removed_count} ta so'zni</b> o'chirmoqchimisiz?\n\n"
+            user_context.pop(uid, None)
+
+            msg = "⚠️ <b>TASDIQLASH</b>\n\n"
+            msg += f"<b>{topic_num}-topik > {SECTION_TITLES[section_type]}</b>\n"
+            msg += f"ichidagi <b>barcha {len(merged)} ta so'zni</b> o'chirmoqchimisiz?\n\n"
             msg += "❗ Ushbu amal ortga qaytarilmaydi (biroq backup saqlanadi)"
-            
+
             markup = types.InlineKeyboardMarkup()
             markup.row(
-                types.InlineKeyboardButton(
-                    text="✅ Ha, o'chirish",
-                    callback_data=f"confirm_rmall_{topic_num}_{section_type}_{question_num}"
-                ),
-                types.InlineKeyboardButton(
-                    text="❌ Yo'q",
-                    callback_data=f"cancel_rmall_{topic_num}_{section_type}_{question_num}"
-                )
+                types.InlineKeyboardButton(text="✅ Ha, o'chirish", callback_data=f"confirm_rmall_{topic_num}_{section_type}"),
+                types.InlineKeyboardButton(text="❌ Yo'q", callback_data=f"cancel_rmall_{topic_num}_{section_type}")
             )
-            
             bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
             return
-        
-        # ------------------------------------------------------
-        # ESKI FUNKSIYA: raqam yoki so'z bo'yicha o'chirish (o'zgarmagan)
-        # ------------------------------------------------------
-        words_list = list(all_words.items())
-        
-        words_to_remove = [w.strip() for w in text.split(',')]
-        
+
+        # ---------- Raqam yoki so'z bo'yicha ----------
+        sec = data[topic_key][section_name]
+        words_to_remove = [w.strip() for w in text.split(',') if w.strip()]
+
         removed_list = []
         not_found_list = []
-        
+        done = set()  # (q_key, kr)
+
         for word in words_to_remove:
-            found = False
-            
-            # Raqam bo'lsa
+            target = None
+
             if word.isdigit():
-                index = int(word) - 1
-                if 0 <= index < len(words_list):
-                    kr, uz = words_list[index]
-                    if kr in all_words:
-                        del all_words[kr]
-                        removed_list.append(f"{word}. {kr} → {uz}")
-                        found = True
+                i = int(word) - 1
+                if 0 <= i < len(merged):
+                    target = merged[i]
                 else:
                     not_found_list.append(f"{word} (raqam xato)")
+                    continue
             else:
-                # Kalit bo'yicha
-                if word in all_words:
-                    removed_translation = all_words[word]
-                    del all_words[word]
-                    removed_list.append(f"{word} → {removed_translation}")
-                    found = True
-                else:
-                    # Qiymat bo'yicha
-                    for kr, uz in list(all_words.items()):
-                        if uz == word:
-                            del all_words[kr]
-                            removed_list.append(f"{kr} → {uz}")
-                            found = True
+                clean = word.lstrip('*')
+                for item in merged:
+                    if item[1].lstrip('*') == clean:
+                        target = item
+                        break
+                if not target:
+                    for item in merged:
+                        if item[2].lstrip('*') == clean:
+                            target = item
                             break
-                
-                if not found:
-                    not_found_list.append(word)
-        
-        # Saqlash
+
+            if target and (target[0], target[1]) not in done:
+                q_key, kr, uz = target
+                if kr in sec.get(q_key, {}):
+                    del sec[q_key][kr]
+                    done.add((q_key, kr))
+                    removed_list.append(f"{kr} → {uz}")
+            elif not target:
+                not_found_list.append(word)
+
         if removed_list:
             save_user_data(uid, data)
-        
-        # Xabar
-        remaining_words = data[topic_key][section_name][question_key]
-        
-        msg = f"📍 <b>{topic_num}-topik > {section_display[section_type]} > {question_num}-savol</b>\n"
-        msg += "━━━━━━━━━━━━━━━━━\n\n"
-        
+
+        note = ""
         if removed_list:
-            msg += f"✅ <b>O'chirildi ({len(removed_list)} ta):</b>\n"
-            for item in removed_list:
-                msg += f"• {item}\n"
-            msg += "\n"
-        
+            note += f"✅ <b>O'chirildi ({len(removed_list)} ta):</b>\n"
+            note += "\n".join(f"• {r}" for r in removed_list)
         if not_found_list:
-            msg += f"❌ <b>Topilmadi ({len(not_found_list)} ta):</b>\n"
-            for item in not_found_list:
-                msg += f"• {item}\n"
-            msg += "\n"
-        
-        if remaining_words:
-            msg += "<b>📝 QOLGAN SO'ZLAR:</b>\n"
-            for idx, (kr, uz) in enumerate(remaining_words.items(), 1):
-                msg += f'{idx}. {kr} → {uz}\n'
-            msg += '\n' + get_text(uid, 'words_count').format(len(remaining_words))
-        else:
-            msg += get_text(uid, 'words_empty')
-        
-        markup = get_question_actions_inline(topic_num, section_type, question_num, bool(remaining_words), uid)
+            if note:
+                note += "\n\n"
+            note += f"❌ <b>Topilmadi ({len(not_found_list)} ta):</b>\n"
+            note += "\n".join(f"• {n}" for n in not_found_list)
+
+        msg, markup = build_section_page(uid, topic_num, section_type, note=note)
         bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
-        
-        # STATE dan chiqamiz - o'chirish faqat BITTA marta ishlaydi,
-        # qayta o'chirish uchun 🗑 tugmasi qaytadan bosilishi kerak
-        if uid in user_context:
-            del user_context[uid]
+
+        # O'chirish BITTA marta ishlaydi - qayta o'chirish uchun 🗑 ni qayta bosing
+        user_context.pop(uid, None)
         return
 
 
