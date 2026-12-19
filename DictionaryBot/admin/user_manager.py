@@ -338,4 +338,4 @@ def get_user_words_count(user_id):
         
         return words
     except:
-        return 0
+        return 0 

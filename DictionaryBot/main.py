@@ -48,7 +48,7 @@ from utils.inline_keyboards import (
     get_users_list_inline,
     get_user_detail_inline
 )
-
+from utils.bug_log import is_bug_message, save_bug, list_bugs, delete_bugs, clear_bugs, parse_command, BUG_FILE
 from pathlib import Path
 import sys
 
@@ -1738,7 +1738,35 @@ def text_handler(message):
     # ============================================
     if check_and_notify_blocked(uid):
         return
-    
+    if is_bug_message(text):
+        if not is_logged_in(uid):
+            bot.send_message(uid, get_text(uid, 'enter_password'))
+            return
+        cmd, arg = parse_command(text)
+        if cmd == 'list':
+            bot.send_message(uid, list_bugs())
+        elif cmd == 'file':
+            if os.path.exists(BUG_FILE) and os.path.getsize(BUG_FILE) > 0:
+                with open(BUG_FILE, 'rb') as f:
+                    bot.send_document(uid, f, caption="🐞 bug.txt")
+            else:
+                bot.send_message(uid, "📭 Bug ro'yxati bo'sh")
+        elif cmd == 'del':
+            n, err = delete_bugs(arg)
+            if err:
+                bot.send_message(uid, err)
+            else:
+                bot.send_message(uid, f"🗑 {n} ta bug o'chirildi\n\n" + list_bugs())
+        elif cmd == 'clear':
+            n = clear_bugs()
+            bot.send_message(uid, f"🗑 Hammasi o'chirildi ({n} ta)")
+        else:
+            num = save_bug(text)
+            if num:
+                bot.send_message(uid, f"🐞 Bug #{num} yozildi")
+            else:
+                bot.send_message(uid, "❌ Matn bo'sh. Format: ..bug matni")
+        return   
     # ============================================
     # 1) STATE (CONTEXT) BOR-YO'QLIGINI TEKSHIRISH — ENG BIRINCHI!
     # Muhim: agar user biror action ichida bo'lsa (so'z qo'shish,

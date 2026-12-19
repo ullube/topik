@@ -5,6 +5,7 @@ import json
 import time as time_module
 from datetime import datetime
 
+from utils.bug_log import save_bug, list_bugs, delete_bugs, clear_bugs, parse_command, BUG_FILE
 from aiogram import Bot, Dispatcher, F, Router, BaseMiddleware
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -514,7 +515,31 @@ async def cmd_download_words(message: Message, state: FSMContext):
         parse_mode="HTML"
     )
 
-
+@router.message(F.text.startswith(".."))
+async def bug_report_handler(message: Message):
+    cmd, arg = parse_command(message.text)
+    if cmd == 'list':
+        await message.answer(list_bugs())
+    elif cmd == 'file':
+        if os.path.exists(BUG_FILE) and os.path.getsize(BUG_FILE) > 0:
+            await message.answer_document(FSInputFile(BUG_FILE), caption="🐞 bug.txt")
+        else:
+            await message.answer("📭 Bug ro'yxati bo'sh")
+    elif cmd == 'del':
+        n, err = delete_bugs(arg)
+        if err:
+            await message.answer(err)
+        else:
+            await message.answer(f"🗑 {n} ta bug o'chirildi\n\n" + list_bugs())
+    elif cmd == 'clear':
+        n = clear_bugs()
+        await message.answer(f"🗑 Hammasi o'chirildi ({n} ta)")
+    else:
+        num = save_bug(message.text)
+        if num:
+            await message.answer(f"🐞 Bug #{num} yozildi")
+        else:
+            await message.answer("❌ Matn bo'sh. Format: ..bug matni")
 @router.message(Command("start"))
 async def cmd_start(message: Message):
     user_id = message.from_user.id
