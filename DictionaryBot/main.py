@@ -72,6 +72,7 @@ def get_help_text(user_id):
     body += f"{get_text(user_id, 'help_edit')}\n\n"
     body += f"{get_text(user_id, 'help_delete')}\n\n"
     body += f"{get_text(user_id, 'help_export')}\n\n"
+    body += f"{get_text(user_id, 'help_bug')}\n\n"
     body += f"{get_text(user_id, 'help_tip')}"
     return header + body
 
@@ -1666,8 +1667,8 @@ def text_handler(message):
             if num:
                 bot.send_message(uid, f"🐞 Bug #{num} yozildi")
             else:
-                bot.send_message(uid, "❌ Matn bo'sh. Format: ..bug matni")
-        return   
+                bot.send_message(uid, "❌ Matn bo'sh. Format: Bb bug matni")
+        return 
     # ============================================
     # 1) STATE (CONTEXT) BOR-YO'QLIGINI TEKSHIRISH — ENG BIRINCHI!
     # Muhim: agar user biror action ichida bo'lsa (so'z qo'shish,

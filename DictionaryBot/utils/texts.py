@@ -181,6 +181,13 @@ TEXTS = {
             '• <b>/status</b> — tizim holati (Admin)\n'
             '• <b>/help</b> — shu yo\'riqnomani qayta ko\'rish'
         ),
+            'help_bug': (
+            '🐞 <b>BUG YOZISH</b>\n'
+            '<code>Bb matn</code>  — bug yozadi\n'
+            '<code>Bb list</code>  — ro\'yxat, <code>Bb file</code>  — fayl\n'
+            '<code>Bb del 3</code> yoki <code>Bb del 1,3</code>  — o\'chirish\n'
+            '<code>Bb clear</code>  — hammasini tozalash'
+        ),
         
         # BOT HAQIDA
         'about_bot': 'ℹ️ BOT HAQIDA\n\n'
@@ -385,6 +392,13 @@ TEXTS = {
             '• 단어 추가/삭제는 <b>분야 안에서만</b> 작동\n'
             '• <b>/status</b> — 시스템 상태 (관리자)\n'
             '• <b>/help</b> — 이 가이드 다시 보기'
+        ),
+        'help_bug': (
+            '🐞 <b>버그 기록</b>\n'
+            '<code>Bb 내용</code>  — 버그 기록\n'
+            '<code>Bb list</code>  — 목록, <code>Bb file</code>  — 파일\n'
+            '<code>Bb del 3</code> 또는 <code>Bb del 1,3</code>  — 삭제\n'
+            '<code>Bb clear</code>  — 전체 삭제'
         ),
         
         # BOT HAQIDA

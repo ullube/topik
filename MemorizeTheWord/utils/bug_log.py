@@ -11,11 +11,12 @@ _lock = threading.Lock()
 
 
 def is_bug_message(text) -> bool:
-    return bool(text) and text.strip().startswith("..")
+    """'Bb matn', 'bb matn', 'BB matn' yoki faqat 'Bb' bo'lsa True"""
+    t = (text or "").strip().lower()
+    return t == "bb" or t.startswith("bb ")
 
 
 def _read_bugs():
-    """Fayldagi bug matnlarini ro'yxat qilib qaytaradi (raqamsiz)"""
     if not os.path.exists(BUG_FILE):
         return []
     bugs = []
@@ -30,14 +31,13 @@ def _read_bugs():
 
 
 def _write_bugs(bugs):
-    """Ro'yxatni 1., 2., 3. ... qilib qayta raqamlab yozadi"""
     with open(BUG_FILE, "w", encoding="utf-8") as f:
         for i, b in enumerate(bugs, 1):
             f.write(f"{i}. {b}\n")
 
 
 def save_bug(text):
-    body = " ".join(text.strip()[2:].split())
+    body = " ".join(text.strip()[2:].split())  # "Bb" (2 belgi) ni olib tashlaydi
     if not body:
         return None
     with _lock:
@@ -48,7 +48,6 @@ def save_bug(text):
 
 
 def list_bugs() -> str:
-    """Chatda ko'rsatish uchun matn"""
     with _lock:
         bugs = _read_bugs()
     if not bugs:
@@ -59,13 +58,9 @@ def list_bugs() -> str:
 
 
 def delete_bugs(arg: str):
-    """
-    '3' yoki '1,3,5' yoki '1 3 5' -> shu raqamli bug'larni o'chiradi.
-    Qaytaradi: (o'chirilganlar_soni, xato_matni_yoki_None)
-    """
     nums = re.findall(r"\d+", arg)
     if not nums:
-        return 0, "❌ Raqam kiriting. Masalan: ..del 3 yoki ..del 1,3,5"
+        return 0, "❌ Raqam kiriting. Masalan: Bb del 3 yoki Bb del 1,3,5"
     to_delete = {int(n) for n in nums}
     with _lock:
         bugs = _read_bugs()
@@ -85,10 +80,7 @@ def clear_bugs() -> int:
 
 
 def parse_command(text: str):
-    """
-    '..del 3' -> ('del', '3'), '..list' -> ('list', ''), ...
-    Buyruq bo'lmasa (oddiy bug matni) -> (None, None)
-    """
+    """'Bb del 3' -> ('del', '3'), 'Bb list' -> ('list', ''). Oddiy bug matni -> (None, None)"""
     body = text.strip()[2:].strip()
     parts = body.split(None, 1)
     if not parts:

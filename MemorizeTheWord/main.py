@@ -5,7 +5,7 @@ import json
 import time as time_module
 from datetime import datetime
 
-from utils.bug_log import save_bug, list_bugs, delete_bugs, clear_bugs, parse_command, BUG_FILE
+from utils.bug_log import is_bug_message, save_bug, list_bugs, delete_bugs, clear_bugs, parse_command, BUG_FILE
 from aiogram import Bot, Dispatcher, F, Router, BaseMiddleware
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -155,9 +155,9 @@ ALL_TEXTS = {
             "Asosiy menyu → Statistika tugmasidan ko'rasiz\n"
             "To'g'ri/noto'g'ri javoblar va reyting ko'rsatiladi\n\n"
             "<b>🐞 BUG YOZISH:</b>\n"
-            "<code>..matn</code> — bug yozadi\n"
-            "<code>..list</code> — ro'yxat, <code>..file</code> — fayl\n"
-            "<code>..del 3</code> yoki <code>..del 1,3</code> — o'chirish, <code>..clear</code> — hammasini tozalash"
+            "<code>Bb matn</code> — bug yozadi\n"
+            "<code>Bb list</code> — ro'yxat, <code>Bb file</code> — fayl\n"
+            "<code>Bb del 3</code> yoki <code>Bb del 1,3</code> — o'chirish, <code>Bb clear</code> — hammasini tozalash"
         ),
         "game_select_mode": "🎮 <b>O'yin rejimini tanlang:</b>",
         "btn_general_mode": "🌍 Umumiy rejim",
@@ -256,9 +256,9 @@ ALL_TEXTS = {
             "메인 메뉴 → 통계 버튼에서 확인\n"
             "정답/오답 수와 순위 표시\n\n"
             "<b>🐞 버그 기록:</b>\n"
-            "<code>..내용</code> — 버그 기록\n"
-            "<code>..list</code> — 목록, <code>..file</code> — 파일\n"
-            "<code>..del 3</code> 또는 <code>..del 1,3</code> — 삭제, <code>..clear</code> — 전체 삭제"
+            "<code>Bb 내용</code> — 버그 기록\n"
+            "<code>Bb list</code> — 목록, <code>Bb file</code> — 파일\n"
+            "<code>Bb del 3</code> 또는 <code>Bb del 1,3</code> — 삭제, <code>Bb clear</code> — 전체 삭제"
         ),
         "game_select_mode": "🎮 <b>게임 모드 선택:</b>",
         "btn_general_mode": "🌍 일반 모드",
@@ -528,7 +528,7 @@ async def cmd_download_words(message: Message, state: FSMContext):
         parse_mode="HTML"
     )
 
-@router.message(F.text.startswith("Bb ","Bb "))
+@router.message(F.text.func(is_bug_message))
 async def bug_report_handler(message: Message):
     cmd, arg = parse_command(message.text)
     if cmd == 'list':
@@ -552,7 +552,7 @@ async def bug_report_handler(message: Message):
         if num:
             await message.answer(f"🐞 Bug #{num} yozildi")
         else:
-            await message.answer("❌ Matn bo'sh. Format: ..bug matni")
+            await message.answer("❌ Matn bo'sh. Format: Bb bug matni")
 @router.message(Command("start"))
 async def cmd_start(message: Message):
     user_id = message.from_user.id
@@ -591,8 +591,9 @@ async def cmd_help(message: Message):
 /sozlamalar - Til va sozlamalar
 
 <b>⭐ YULDUZLI SO'ZLAR:</b>
-• So'z qo'shishda <code>*</code> bilan boshlang
+• Lug'at botida so'z boshiga <code>*</code> qo'ying
 • Masalan: <code>*안녕 salom</code>
+• Hammasini ko'rish uchun <code>*</code> yuboring
 
 <b>🎮 O'YIN QANDAY ISHLAYDI:</b>
 • So'z ko'rsatiladi, siz ichingizda javobni o'ylaysiz
@@ -600,7 +601,10 @@ async def cmd_help(message: Message):
 • ❌ Bilmayman - bilmasangiz, so'z "bilmaydiganlar" ro'yxatiga tushadi va qayta-qayta beriladi
 • 🛑 To'xtatish - o'yinni tugatish
 
-💡 <i>Har yerdan e. va s. ishlatishingiz mumkin!</i>"""
+<b>🐞 BUG YOZISH:</b>
+<code>Bb matn</code> — bug yozadi
+<code>Bb list</code> — ro'yxat, <code>Bb file</code> — fayl
+<code>Bb del 3</code> — o'chirish, <code>Bb clear</code> — tozalash"""
     else:
         help_text = """📚 <b>MEMORIZE BOT - 도움말</b>
 
@@ -615,10 +619,13 @@ async def cmd_help(message: Message):
 /sozlamalar - 언어 및 설정
 
 <b>⭐ 별표 단어:</b>
-• 단어 추가 시 <code>*</code>로 시작
-• 예: <code>*안녕 salom</code>"""
-    await message.answer(help_text, parse_mode="HTML")
+• 사전 봇에서 단어 앞에 <code>*</code>를 붙이세요
+• 예: <code>*안녕 salom</code>
 
+<b>🐞 버그 기록:</b>
+<code>Bb 내용</code> — 버그 기록
+<code>Bb list</code> / <code>Bb file</code> / <code>Bb del 3</code> / <code>Bb clear</code>"""
+    await message.answer(help_text, parse_mode="HTML")
 
 @router.message(Command("admin"))
 async def cmd_admin(message: Message, state: FSMContext):
