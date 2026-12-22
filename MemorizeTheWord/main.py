@@ -528,7 +528,7 @@ async def cmd_download_words(message: Message, state: FSMContext):
         parse_mode="HTML"
     )
 
-@router.message(F.text.startswith(".."))
+@router.message(F.text.startswith("  "))
 async def bug_report_handler(message: Message):
     cmd, arg = parse_command(message.text)
     if cmd == 'list':
