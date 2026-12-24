@@ -113,6 +113,71 @@ def check_and_notify_blocked(uid):
         return True
     return False
 
+
+# ============================================
+# SO'Z TAHRIRLASH YORDAMCHILARI
+# ============================================
+
+EDIT_SEP = re.compile(r'\s+-\s+|\s*=\s*')
+
+
+def parse_edit_items(text):
+    """'a - b, c - d, e' -> [('a','b'), ('c','d, e')]. Tahrir formati bo'lmasa None"""
+    items = []
+    for line in text.splitlines():
+        for tok in line.split(','):
+            tok = tok.strip()
+            if not tok:
+                continue
+            if EDIT_SEP.search(tok):
+                items.append(list(EDIT_SEP.split(tok, 1)))
+            elif items:
+                items[-1][1] += ", " + tok   # vergulli tarjima davomi
+            else:
+                return None
+    result = [(l.strip(), r.strip()) for l, r in items if l.strip() and r.strip()]
+    return result or None
+
+
+def apply_edit(data, left, right):
+    """Qaytaradi: ('ok', eski, yangi) | ('notfound',) | ('many', n)"""
+    l = left.lstrip('*').lower()
+    hits = []
+    for tk, td in data.items():
+        if not tk.startswith("Topik-"):
+            continue
+        for sn, qs in td.items():
+            for qk, words in qs.items():
+                for kr, uz in words.items():
+                    if l == kr.lstrip('*').lower() or l == uz.lstrip('*').lower():
+                        hits.append((words, kr, uz))
+    if not hits:
+        return ('notfound',)
+    if len(hits) > 1:
+        return ('many', len(hits))
+
+    words, kr, uz = hits[0]
+    star = '*' if kr.startswith('*') else ''
+    if is_korean(right):
+        new_kr, new_uz = star + right.lstrip('*'), uz
+    else:
+        new_kr, new_uz = kr, right
+
+    # O'rnini saqlab almashtirish
+    items = list(words.items())
+    words.clear()
+    for k, v in items:
+        if k == kr:
+            words[new_kr] = new_uz
+        else:
+            words[k] = v
+    return ('ok', f"{kr} → {uz}", f"{new_kr} → {new_uz}")
+
+
+# ============================================
+# BO'LIM SAHIFALARI (savol raqamlarisiz)
+# ============================================
+
 # ============================================
 # BO'LIM SAHIFALARI (savol raqamlarisiz)
 # ============================================
@@ -1493,43 +1558,60 @@ def handle_stateful_text(message, uid, text):
     elif action == 'add_word':
         topic_num = ctx['topic']
         section_type = ctx['section']
-        question_num = ctx['question']
 
         topic_key = f'Topik-{topic_num}'
         section_name = SECTION_MAP[section_type]
-        question_key = f'{question_num}-savol so\'zlari'
 
-        # So'zlarni parse qilish
         words = parse_multiline_words(text)
-
         if not words:
             bot.send_message(uid, get_text(uid, 'no_words_parsed'))
             return
 
-        # Ma'lumotlarni yuklash
         data = load_user_data(uid)
+        sec = data.setdefault(topic_key, {}).setdefault(section_name, {})
 
-        # Yaratish
-        if topic_key not in data:
-            data[topic_key] = {}
-        if section_name not in data[topic_key]:
-            data[topic_key][section_name] = {}
-        if question_key not in data[topic_key][section_name]:
-            data[topic_key][section_name][question_key] = {}
+        # Yangi so'zlar bo'limdagi ENG OXIRGI savol kalitiga yoziladi (oxirida chiqadi)
+        if sec:
+            target_key = sorted(sec.keys(), key=_q_sort_key)[-1]
+        else:
+            target_key = "51-savol so'zlari" if section_type == 'w' else "1-savol so'zlari"
+        sec.setdefault(target_key, {})
 
-        # So'zlarni qo'shish
-        for word in words:
-            data[topic_key][section_name][question_key][word['korean']] = word['uzbek']
+        # Bo'limdagi mavjud so'zlar: yulduzsiz koreys -> (savol_kaliti, asl_kalit)
+        existing = {}
+        for qk, wd in sec.items():
+            for kr in wd:
+                existing[kr.lstrip('*')] = (qk, kr)
+
+        added = merged = skipped = 0
+        for w in words:
+            kr, uz = w['korean'], w['uzbek']
+            key = kr.lstrip('*')
+
+            if key in existing:
+                qk, old_kr = existing[key]
+                old_uz = sec[qk][old_kr]
+                old_parts = [p.strip().lstrip('*').lower() for p in old_uz.split(',')]
+                if uz.strip().lstrip('*').lower() in old_parts:
+                    skipped += 1                      # aynan o'sha so'z - takrorlanmaydi
+                else:
+                    sec[qk][old_kr] = f"{old_uz}, {uz}"   # tarjimani oxiriga qo'shadi
+                    merged += 1
+            else:
+                sec[target_key][kr] = uz
+                existing[key] = (target_key, kr)
+                added += 1
 
         save_user_data(uid, data)
 
-        # Xabar: bo'lim sahifasini yangilab ko'rsatamiz
-        msg, markup = build_section_page(
-            uid, topic_num, section_type,
-            note=f"✅ <b>{len(words)} ta so'z qo'shildi!</b>"
-        )
+        note = f"✅ <b>{added} ta yangi so'z qo'shildi</b>"
+        if merged:
+            note += f"\n🔗 {merged} ta so'zga yangi tarjima qo'shildi"
+        if skipped:
+            note += f"\n⏭ {skipped} ta so'z allaqachon bor edi"
+
+        msg, markup = build_section_page(uid, topic_num, section_type, note=note)
         bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
-    
     # ============================================
     # SO'Z O'CHIRISH (+ rmall = barchasini o'chirish)
     # ============================================
@@ -1634,7 +1716,7 @@ def text_handler(message):
     """Barcha text xabarlar uchun"""
     uid = message.from_user.id
     text = message.text.strip()
-    
+
     # ============================================
     # 0) DOIMIY ADMIN BLOKI - hamma narsadan oldin!
     # ============================================
@@ -1668,49 +1750,67 @@ def text_handler(message):
                 bot.send_message(uid, f"🐞 Bug #{num} yozildi")
             else:
                 bot.send_message(uid, "❌ Matn bo'sh. Format: Bb bug matni")
-        return 
+        return
+
     # ============================================
     # 1) STATE (CONTEXT) BOR-YO'QLIGINI TEKSHIRISH — ENG BIRINCHI!
-    # Muhim: agar user biror action ichida bo'lsa (so'z qo'shish,
-    # so'z o'chirish, topik yaratish/o'chirish, parol o'zgartirish
-    # va h.k.), o'sha action DARHOL bajariladi va pastdagi
-    # qidiruv/tahrirlash bloklariga umuman kirmaydi.
     # ============================================
     if uid in user_context and user_context[uid].get('action'):
         handle_stateful_text(message, uid, text)
         return
-    
+
     # ============================================
     # 2) YULDUZLI SO'ZLAR: hohlagan joydan aynan "*" yuborilsa
     # ============================================
     if text == '*':
         handle_starred_words(uid)
         return
-    
+
+    # ============================================
+    # 2.5) SO'Z TAHRIRLASH: "a - b" yoki "a=b" (bir nechtasi: vergul/yangi qator)
+    # ============================================
+    edit_items = parse_edit_items(text)
+    if edit_items:
+        data = load_user_data(uid)
+        if not data:
+            bot.send_message(uid, "❌ Lug'atingiz bo'sh!")
+            return
+
+        lines, changed = [], False
+        for left, right in edit_items:
+            res = apply_edit(data, left, right)
+            if res[0] == 'ok':
+                changed = True
+                lines.append(f"✅ <s>{res[1]}</s>\n    <b>{res[2]}</b>")
+            elif res[0] == 'many':
+                lines.append(f"⚠️ <b>{left}</b> — {res[1]} ta natija, aniqroq yozing")
+            else:
+                lines.append(f"❌ <b>{left}</b> topilmadi")
+
+        if changed:
+            save_user_data(uid, data)
+        bot.send_message(uid, "\n\n".join(lines), parse_mode='HTML')
+        return
+
     # ============================================
     # 3) SO'Z QIDIRISH - oddiy matn yoki s.matn
     # ============================================
-    # Agar = yo'q va / bilan boshlanmasa
-    if '=' not in text and not text.startswith('/') and len(text) >= 2:
-        # s. ni olib tashlash (agar bor bo'lsa)
+    if not text.startswith('/') and len(text) >= 2:
         search_word = text[2:].strip() if text.lower().startswith('s.') else text.strip()
-        
-        # Ma'lumotlarni yuklash
+
         data = load_user_data(uid)
         results = []
-        
-        # Barcha joylardan qidirish
+
         for topic_key, topic_data in data.items():
             if not topic_key.startswith("Topik-"):
                 continue
-            
+
             topic_num = topic_key.replace("Topik-", "")
-            
+
             for section_name, questions in topic_data.items():
                 for question_key, words in questions.items():
                     question_num = question_key.replace("-savol so'zlari", "")
-                    
-                    # So'zlarni qidirish
+
                     for korean, uzbek in words.items():
                         if search_word.lower() in korean.lower() or search_word.lower() in uzbek.lower():
                             results.append({
@@ -1718,18 +1818,17 @@ def text_handler(message):
                                 'uzbek': uzbek,
                                 'location': f"{topic_num}>{question_num}"
                             })
-        
-        # Natijalarni ko'rsatish
+
         if results:
             msg = f"🔍 <b>{search_word}</b> ({len(results)} ta)\n\n"
-            
+
             for idx, r in enumerate(results[:20], 1):
                 msg += f"{idx}. <b>{r['korean']}</b> → {r['uzbek']}\n"
                 msg += f"   📍 {r['location']}\n"
-            
+
             if len(results) > 20:
                 msg += f"\n... va yana {len(results) - 20} ta"
-            
+
             bot.send_message(uid, msg, parse_mode='HTML')
         else:
             bot.send_message(
@@ -1737,93 +1836,9 @@ def text_handler(message):
                 f"❌ <b>{search_word}</b> lug'atda mavjud emas",
                 parse_mode='HTML'
             )
-        
-        # Qidiruv (topilsa ham, topilmasa ham) shu yerda tugaydi -
-        # boshqa hech qanday state yoki funksiyaga ta'sir qilmaydi
         return
-    
-    # ============================================
-    # 4) SO'Z TAHRIRLASH - salom=안녕 yoki 안녕=salom
-    # ============================================
-    if '=' in text and len(text) > 3:
-        parts = text.split('=', 1)
-        
-        if len(parts) == 2:
-            left = parts[0].strip()
-            right = parts[1].strip()
-            
-            if left and right:
-                # Ma'lumotlarni yuklash
-                data = load_user_data(uid)
-                
-                if not data:
-                    bot.send_message(uid, "❌ Lug'atingiz bo'sh!")
-                    return
-                
-                # Qidirish
-                found = []
-                
-                for topic_key, topic_data in data.items():
-                    if not topic_key.startswith("Topik-"):
-                        continue
-                    
-                    for section_name, questions in topic_data.items():
-                        for question_key, words in questions.items():
-                            for kr, uz in words.items():
-                                if left.lower() == kr.lower() or left.lower() == uz.lower():
-                                    found.append({
-                                        'topic_key': topic_key,
-                                        'section': section_name,
-                                        'question': question_key,
-                                        'old_kr': kr,
-                                        'old_uz': uz
-                                    })
-                
-                if not found:
-                    bot.send_message(uid, f"❌ <b>{left}</b> topilmadi", parse_mode='HTML')
-                    return
-                
-                if len(found) > 1:
-                    msg = f"❌ Ko'p natija: {len(found)} ta\n\n"
-                    msg += "Aniqroq kiriting yoki savol ichida tahrirlang"
-                    bot.send_message(uid, msg)
-                    return
-                
-                # Bitta natija - TAHRIRLASH
-                item = found[0]
-                
-                # Eski so'zni o'chirish
-                del data[item['topic_key']][item['section']][item['question']][item['old_kr']]
-                
-                # Yangi so'zni aniqlash
-                if is_korean(left):
-                    new_kr = left
-                    new_uz = right
-                elif is_korean(right):
-                    new_kr = right
-                    new_uz = left
-                else:
-                    # Ikkala tomon ham koreys emas
-                    new_kr = right if is_korean(item['old_kr']) else left
-                    new_uz = left if is_korean(item['old_kr']) else right
-                
-                # Yangi so'zni qo'shish
-                data[item['topic_key']][item['section']][item['question']][new_kr] = new_uz
-                
-                # Saqlash
-                save_user_data(uid, data)
-                
-                bot.send_message(
-                    uid,
-                    f"✅ Tahrirlandi!\n\n"
-                    f"<s>{item['old_kr']} → {item['old_uz']}</s>\n"
-                    f"<b>{new_kr} → {new_uz}</b>",
-                    parse_mode='HTML'
-                )
-                return
-    
-    # Hech biriga to'g'ri kelmadi - hech narsa qilmaymiz
 
+    # Hech biriga to'g'ri kelmadi - hech narsa qilmaymiz
 
 # ============================================
 # MONITORING (AUTO)

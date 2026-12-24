@@ -152,10 +152,15 @@ TEXTS = {
         ),
         'help_edit': (
             '✏️ <b>SO\'Z TAHRIRLASH</b>\n'
-            'Eski so\'z = yangi tarjima yozing:\n'
-            '<code>안녕=assalomu alaykum</code>\n'
+            'Eski so\'z <b>-</b> yangi tarjima (tire atrofida bo\'sh joy bilan) yoki <b>=</b>:\n'
+            '<code>안녕 - assalomu alaykum</code>\n'
             '<code>salom=안녕하세요</code>\n'
-            '💡 Koreys yoki o\'zbek tomondan yozsa ham bo\'ladi'
+            '📝 Bir nechtasini vergul yoki yangi qator bilan ajrating:\n'
+            '<code>안녕 - salom, 감사합니다 - rahmat</code>\n'
+            '💡 Tarjimada vergul bo\'lsa ham xato bermaydi: '
+            '<code>안녕 - salom, assalomu alaykum</code> bitta tarjima bo\'ladi\n'
+            '💡 Koreys yoki o\'zbek tomondan yozsa ham bo\'ladi. '
+            'O\'ng tomon koreyscha bo\'lsa koreys so\'zi, aks holda tarjima almashadi'
         ),
         'help_delete': (
             '🗑 <b>SO\'Z O\'CHIRISH</b>\n'
@@ -364,12 +369,16 @@ TEXTS = {
         ),
         'help_edit': (
             '✏️ <b>단어 수정</b>\n'
-            '이전 단어 = 새 번역 입력:\n'
-            '<code>안녕=안녕하세요</code>\n'
+            '이전 단어 <b>-</b> 새 번역 (하이픈 앞뒤에 공백) 또는 <b>=</b>:\n'
+            '<code>안녕 - assalomu alaykum</code>\n'
             '<code>salom=안녕하세요</code>\n'
-            '💡 한국어나 우즈베크어 어느 쪽으로든 가능'
-        ),
-        'help_delete': (
+            '📝 여러 개는 쉼표 또는 줄바꿈으로 구분:\n'
+            '<code>안녕 - salom, 감사합니다 - rahmat</code>\n'
+            '💡 번역에 쉼표가 있어도 오류 없음: '
+            '<code>안녕 - salom, assalomu alaykum</code> 은 하나의 번역\n'
+            '💡 한국어나 우즈베크어 어느 쪽으로든 가능. '
+            '오른쪽이 한국어면 한국어 단어, 아니면 번역이 바뀝니다'
+        ),        'help_delete': (
             '🗑 <b>단어 삭제</b>\n'
             '분야 안에서 <b>🗑 단어 삭제</b> 버튼을 누른 후:\n'
             '<code>1</code>  — 목록의 1번 단어 삭제\n'
