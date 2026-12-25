@@ -1577,41 +1577,81 @@ def handle_stateful_text(message, uid, text):
             target_key = "51-savol so'zlari" if section_type == 'w' else "1-savol so'zlari"
         sec.setdefault(target_key, {})
 
+        def norm(s):
+            """Solishtirish uchun: yulduz, harf kattaligi, apostrof turlari, ortiqcha bo'shliq"""
+            s = s.strip().lstrip('*').lower()
+            for ch in ("‘", "’", "ʻ", "ʼ", "`", "´"):
+                s = s.replace(ch, "'")
+            return " ".join(s.split())
+
+        def split_parts(uz):
+            return [p.strip() for p in uz.split(',') if p.strip()]
+
         # Bo'limdagi mavjud so'zlar: yulduzsiz koreys -> (savol_kaliti, asl_kalit)
         existing = {}
         for qk, wd in sec.items():
             for kr in wd:
                 existing[kr.lstrip('*')] = (qk, kr)
 
-        added = merged = skipped = 0
+        added = 0
+        merged = 0
+        skipped = []   # avvaldan mavjud bo'lgani uchun qo'shilmaganlar
+
         for w in words:
             kr, uz = w['korean'], w['uzbek']
             key = kr.lstrip('*')
+            new_parts = split_parts(uz)
 
             if key in existing:
                 qk, old_kr = existing[key]
                 old_uz = sec[qk][old_kr]
-                old_parts = [p.strip().lstrip('*').lower() for p in old_uz.split(',')]
-                if uz.strip().lstrip('*').lower() in old_parts:
-                    skipped += 1                      # aynan o'sha so'z - takrorlanmaydi
-                else:
-                    sec[qk][old_kr] = f"{old_uz}, {uz}"   # tarjimani oxiriga qo'shadi
+                old_norm = {norm(p) for p in split_parts(old_uz)}
+
+                fresh = []
+                for p in new_parts:
+                    n = norm(p)
+                    if n not in old_norm:
+                        fresh.append(p)
+                        old_norm.add(n)   # xabar ichidagi takrorlarni ham yo'qotadi
+
+                if fresh:
+                    sec[qk][old_kr] = old_uz + ", " + ", ".join(fresh)
                     merged += 1
+                else:
+                    skipped.append(f"{kr.lstrip('*')} → {uz}")
             else:
-                sec[target_key][kr] = uz
+                # Yangi so'z; tarjimadagi takror bo'laklarni olib tashlaymiz
+                seen, uniq = set(), []
+                for p in new_parts:
+                    n = norm(p)
+                    if n not in seen:
+                        seen.add(n)
+                        uniq.append(p)
+                sec[target_key][kr] = ", ".join(uniq) if uniq else uz
                 existing[key] = (target_key, kr)
                 added += 1
 
         save_user_data(uid, data)
 
-        note = f"✅ <b>{added} ta yangi so'z qo'shildi</b>"
+        note = ""
+        if added:
+            note += f"✅ <b>{added} ta yangi so'z qo'shildi</b>"
         if merged:
-            note += f"\n🔗 {merged} ta so'zga yangi tarjima qo'shildi"
+            note += ("\n" if note else "") + f"🔗 {merged} ta so'zga yangi ma'no qo'shildi"
         if skipped:
-            note += f"\n⏭ {skipped} ta so'z allaqachon bor edi"
+            note += ("\n\n" if note else "") + (
+                f"⏭ <b>{len(skipped)} ta so'z avvaldan mavjud edi, qo'shilmadi:</b>\n"
+                + "\n".join(f"• {s}" for s in skipped[:15])
+            )
+            if len(skipped) > 15:
+                note += f"\n... va yana {len(skipped) - 15} ta"
+        if not note:
+            note = "❌ Hech narsa qo'shilmadi"
 
         msg, markup = build_section_page(uid, topic_num, section_type, note=note)
         bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
+
+
     # ============================================
     # SO'Z O'CHIRISH (+ rmall = barchasini o'chirish)
     # ============================================
