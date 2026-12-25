@@ -1632,29 +1632,31 @@ def handle_stateful_text(message, uid, text):
 
         save_user_data(uid, data)
 
-        # 1) Avval: natija + bo'lim sahifasi
-        note = ""
-        if added:
-            note += f"✅ <b>{added} ta yangi so'z qo'shildi</b>"
-        if merged:
-            note += ("\n" if note else "") + f"🔗 {merged} ta so'zga yangi ma'no qo'shildi"
-        if not note:
-            note = "❌ Yangi so'z qo'shilmadi"
-
-        msg, markup = build_section_page(uid, topic_num, section_type, note=note)
+        # 1) Avval: izohsiz bo'lim sahifasi (so'zlar jadvali + tugmalar)
+        msg, markup = build_section_page(uid, topic_num, section_type)
         bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
 
-        # 2) Oxirida: avvaldan mavjud bo'lganlar - ALOHIDA xabar
+        # 2) Oxirida: natija + avvaldan mavjudlar - BITTA xabarda
+        summary = ""
+        if added:
+            summary += f"✅ <b>{added} ta yangi so'z qo'shildi</b>\n"
+        if merged:
+            summary += f"🔗 {merged} ta so'zga yangi ma'no qo'shildi\n"
+        if not added and not merged:
+            summary += "❌ Yangi so'z qo'shilmadi\n"
+
         if skipped:
-            chunk = f"⏭ <b>{len(skipped)} ta so'z avvaldan mavjud edi, qo'shilmadi:</b>\n\n"
-            for s in skipped:
-                line = f"• {s}\n"
-                if len(chunk) + len(line) > 3900:
-                    bot.send_message(uid, chunk, parse_mode='HTML')
-                    chunk = ""
-                chunk += line
-            if chunk.strip():
+            summary += f"\n⏭ <b>{len(skipped)} ta so'z avvaldan mavjud edi, qo'shilmadi:</b>\n\n"
+
+        chunk = summary
+        for s in skipped:
+            line = f"• {s}\n"
+            if len(chunk) + len(line) > 3900:
                 bot.send_message(uid, chunk, parse_mode='HTML')
+                chunk = ""
+            chunk += line
+        if chunk.strip():
+            bot.send_message(uid, chunk, parse_mode='HTML')
 
 
     # ============================================
