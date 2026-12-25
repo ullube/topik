@@ -1612,7 +1612,7 @@ def handle_stateful_text(message, uid, text):
                     n = norm(p)
                     if n not in old_norm:
                         fresh.append(p)
-                        old_norm.add(n)   # xabar ichidagi takrorlarni ham yo'qotadi
+                        old_norm.add(n)
 
                 if fresh:
                     sec[qk][old_kr] = old_uz + ", " + ", ".join(fresh)
@@ -1620,7 +1620,6 @@ def handle_stateful_text(message, uid, text):
                 else:
                     skipped.append(f"{kr.lstrip('*')} → {uz}")
             else:
-                # Yangi so'z; tarjimadagi takror bo'laklarni olib tashlaymiz
                 seen, uniq = set(), []
                 for p in new_parts:
                     n = norm(p)
@@ -1633,20 +1632,26 @@ def handle_stateful_text(message, uid, text):
 
         save_user_data(uid, data)
 
+        # 1) Avvaldan mavjud bo'lganlar - ALOHIDA xabar
+        if skipped:
+            chunk = f"⏭ <b>{len(skipped)} ta so'z avvaldan mavjud edi, qo'shilmadi:</b>\n\n"
+            for s in skipped:
+                line = f"• {s}\n"
+                if len(chunk) + len(line) > 3900:
+                    bot.send_message(uid, chunk, parse_mode='HTML')
+                    chunk = ""
+                chunk += line
+            if chunk.strip():
+                bot.send_message(uid, chunk, parse_mode='HTML')
+
+        # 2) Natija + bo'lim sahifasi
         note = ""
         if added:
             note += f"✅ <b>{added} ta yangi so'z qo'shildi</b>"
         if merged:
             note += ("\n" if note else "") + f"🔗 {merged} ta so'zga yangi ma'no qo'shildi"
-        if skipped:
-            note += ("\n\n" if note else "") + (
-                f"⏭ <b>{len(skipped)} ta so'z avvaldan mavjud edi, qo'shilmadi:</b>\n"
-                + "\n".join(f"• {s}" for s in skipped[:15])
-            )
-            if len(skipped) > 15:
-                note += f"\n... va yana {len(skipped) - 15} ta"
         if not note:
-            note = "❌ Hech narsa qo'shilmadi"
+            note = "❌ Yangi so'z qo'shilmadi"
 
         msg, markup = build_section_page(uid, topic_num, section_type, note=note)
         bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
