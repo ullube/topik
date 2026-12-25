@@ -1632,19 +1632,7 @@ def handle_stateful_text(message, uid, text):
 
         save_user_data(uid, data)
 
-        # 1) Avvaldan mavjud bo'lganlar - ALOHIDA xabar
-        if skipped:
-            chunk = f"⏭ <b>{len(skipped)} ta so'z avvaldan mavjud edi, qo'shilmadi:</b>\n\n"
-            for s in skipped:
-                line = f"• {s}\n"
-                if len(chunk) + len(line) > 3900:
-                    bot.send_message(uid, chunk, parse_mode='HTML')
-                    chunk = ""
-                chunk += line
-            if chunk.strip():
-                bot.send_message(uid, chunk, parse_mode='HTML')
-
-        # 2) Natija + bo'lim sahifasi
+        # 1) Avval: natija + bo'lim sahifasi
         note = ""
         if added:
             note += f"✅ <b>{added} ta yangi so'z qo'shildi</b>"
@@ -1655,6 +1643,18 @@ def handle_stateful_text(message, uid, text):
 
         msg, markup = build_section_page(uid, topic_num, section_type, note=note)
         bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
+
+        # 2) Oxirida: avvaldan mavjud bo'lganlar - ALOHIDA xabar
+        if skipped:
+            chunk = f"⏭ <b>{len(skipped)} ta so'z avvaldan mavjud edi, qo'shilmadi:</b>\n\n"
+            for s in skipped:
+                line = f"• {s}\n"
+                if len(chunk) + len(line) > 3900:
+                    bot.send_message(uid, chunk, parse_mode='HTML')
+                    chunk = ""
+                chunk += line
+            if chunk.strip():
+                bot.send_message(uid, chunk, parse_mode='HTML')
 
 
     # ============================================
