@@ -1,0 +1,6 @@
+1. ✅ Bildingiz! ━━━━━━━━━━━━━━ 🎯 So’z #19 /aynan mana shu yerda 19 nechtada 19 - ekani ham kôrinsin deylik 19/100 ❓ 유도하려고 💡 🇺🇿 O’zbekchasi nima edi? 📍 83-topik › reading
+2. bugni edit qilish funksiyasi ham bôlsin ikki botda ham
+3. bôlimlardagi barcha sôzlarni random qilib yuboradigan turi ham kerak exam doc bosilganda topik turi randomsiz yoki random bilan random bôlganda tartib ôta kuchli darajada buzlsin aralashib ketsin oddiy randomdan ham kuchliroq sôz yodalshda yaqin text manolari tufayli ôqimay turib aytib yuborish holati kôp uchrayapti lekin sôzni bilmayman (83- topik , reading , random or randomsiz tugma)
+4. rm words ni bunyerga ham qôshsi kerak tahrirlash bilan ,
+5. hamma buglarni tahlil qil va avval tushinchangi bildir va sôra keyin kod yozaymi deb boshlaymi deb
+6. Lexora botdagi ôchirish tahrirlash hammasi shu yerda ham amalga oshadigam qilish kerak shuni ham bir ôyoab kôrib maslahat ber
