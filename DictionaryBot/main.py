@@ -184,7 +184,7 @@ def apply_edit(data, left, right):
 
 SECTION_MAP = {'r': 'reading', 'w': 'writing', 'l': 'listening'}
 SECTION_TITLES = {'r': '📖 Reading', 'w': '✍️ Writing', 'l': '🎧 Listening'}
-
+LAST_SECTION = {}   # uid -> (topik_raqami, bo'lim_turi): raqam bilan tahrirlash shu ro'yxatga tegishli
 
 def _q_sort_key(q_key):
     m = re.match(r"(\d+)", q_key)
@@ -203,6 +203,7 @@ def get_section_words(data, topic_key, section_name):
 
 def build_topic_page(uid, topic_num):
     """Topik sahifasi: jami so'zlar + har bir bo'lim soni"""
+    LAST_SECTION.pop(uid, None)
     data = load_user_data(uid)
     topic_key = f'Topik-{topic_num}'
     counts = {s: len(get_section_words(data, topic_key, name)) for s, name in SECTION_MAP.items()}
@@ -220,6 +221,7 @@ def build_topic_page(uid, topic_num):
 
 def build_section_page(uid, topic_num, section_type, note=""):
     """Bo'lim sahifasi: so'zlar soni, ro'yxat, tugmalar"""
+    LAST_SECTION[uid] = (topic_num, section_type)
     data = load_user_data(uid)
     topic_key = f'Topik-{topic_num}'
     words = get_section_words(data, topic_key, SECTION_MAP[section_type])
@@ -1386,11 +1388,47 @@ def handle_stateful_text(message, uid, text):
     """User biror action (context) ichida bo'lganda ishlaydigan handler"""
     ctx = user_context[uid]
     action = ctx.get('action')
-    
+
+    # ============================================
+    # TAHRIR: bir nechta natijadan raqam bilan tanlash
+    # ============================================
+    if action == 'pick_edit':
+        pending = ctx['pending']
+        t = text.strip()
+
+        if t == '0':
+            user_context.pop(uid, None)
+            bot.send_message(uid, "❌ Tahrirlash bekor qilindi")
+            return
+        if not t.isdigit():
+            bot.send_message(uid, "Raqam yuboring (<code>0</code> — bekor qilish)", parse_mode='HTML')
+            return
+
+        p = pending[0]
+        n = int(t)
+        if not (1 <= n <= len(p['hits'])):
+            bot.send_message(uid, f"❌ 1 dan {len(p['hits'])} gacha raqam yuboring")
+            return
+
+        data = load_user_data(uid)
+        res = apply_edit_hit(data, p['hits'][n - 1], p['right'])
+        if res is None:
+            bot.send_message(uid, "❌ Bu so'z endi mavjud emas, tahrirlanmadi")
+        else:
+            save_user_data(uid, data)
+            bot.send_message(uid, f"✅ <s>{res[0]}</s>\n    <b>{res[1]}</b>", parse_mode='HTML')
+
+        pending.pop(0)
+        if pending:
+            ask_pick(uid, pending)
+        else:
+            user_context.pop(uid, None)
+        return
+
     # ============================================
     # YANGI TOPIK YARATISH
     # ============================================
-    if action == 'create_topic':
+    elif action == 'create_topic':
         if not text.isdigit():
             bot.send_message(uid, get_text(uid, 'invalid_topic_number'))
             return
@@ -1797,7 +1835,7 @@ def text_handler(message):
         return
 
     # ============================================
-    # 2.5) SO'Z TAHRIRLASH: "a - b" yoki "a=b" (bir nechtasi: vergul/yangi qator)
+    # 2.5) SO'Z TAHRIRLASH: "a - b", "a=b" yoki "133 - b" (raqam = bo'limdagi hozirgi raqam)
     # ============================================
     edit_items = parse_edit_items(text)
     if edit_items:
@@ -1806,20 +1844,48 @@ def text_handler(message):
             bot.send_message(uid, "❌ Lug'atingiz bo'sh!")
             return
 
-        lines, changed = [], False
+        lines, changed, pending = [], False, []
         for left, right in edit_items:
+
+            # ---- RAQAM BO'YICHA (bo'lim sahifasidagi hozirgi raqam) ----
+            if left.isdigit():
+                cur = LAST_SECTION.get(uid)
+                if not cur:
+                    lines.append(f"❌ <b>{left}</b>: avval bo'limni oching (📂 BO'LIMLAR → topik → bo'lim)")
+                    continue
+                t_num, s_type = cur
+                tk = f'Topik-{t_num}'
+                sn = SECTION_MAP[s_type]
+                items = get_section_words(data, tk, sn)
+                i = int(left)
+                if not (1 <= i <= len(items)):
+                    lines.append(f"❌ <b>{left}</b> raqami mavjud emas (jami {len(items)} ta), tahrirlanmadi")
+                    continue
+                q_key, kr, uz = items[i - 1]
+                res = apply_edit_hit(data, {'tk': tk, 'sn': sn, 'qk': q_key, 'kr': kr}, right)
+                if res is None:
+                    lines.append(f"❌ <b>{left}</b> mavjud emas, tahrirlanmadi")
+                else:
+                    changed = True
+                    lines.append(f"✅ <b>{i}.</b> <s>{res[0]}</s>\n    <b>{res[1]}</b>")
+                continue
+
+            # ---- SO'Z BO'YICHA ----
             res = apply_edit(data, left, right)
             if res[0] == 'ok':
                 changed = True
                 lines.append(f"✅ <s>{res[1]}</s>\n    <b>{res[2]}</b>")
             elif res[0] == 'many':
-                lines.append(f"⚠️ <b>{left}</b> — {res[1]} ta natija, aniqroq yozing")
+                pending.append({'left': left, 'right': right, 'hits': res[1]})
             else:
-                lines.append(f"❌ <b>{left}</b> topilmadi")
+                lines.append(f"❌ <b>{left}</b> mavjud emas, tahrirlanmadi")
 
         if changed:
             save_user_data(uid, data)
-        bot.send_message(uid, "\n\n".join(lines), parse_mode='HTML')
+        if lines:
+            bot.send_message(uid, "\n\n".join(lines), parse_mode='HTML')
+        if pending:
+            ask_pick(uid, pending)
         return
 
     # ============================================
