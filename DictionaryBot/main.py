@@ -121,26 +121,34 @@ def check_and_notify_blocked(uid):
 EDIT_SEP = re.compile(r'\s+-\s+|\s*=\s*')
 
 
+NUM_EDIT = re.compile(r'^(\d+)\s*[-=]\s*(.+)$')
+
+
 def parse_edit_items(text):
-    """'a - b, c - d, e' -> [('a','b'), ('c','d, e')]. Tahrir formati bo'lmasa None"""
+    """'a - b, c - d, 5- e, 5-e, 5 - e' -> [('a','b'), ...]. Tahrir formati bo'lmasa None"""
     items = []
     for line in text.splitlines():
         for tok in line.split(','):
             tok = tok.strip()
             if not tok:
                 continue
-            if EDIT_SEP.search(tok):
-                items.append(list(EDIT_SEP.split(tok, 1)))
+            m = NUM_EDIT.match(tok)
+            if m:
+                items.append([m.group(1), m.group(2)])       # raqam: 131-omil, 131- omil, 131 - omil
+            elif EDIT_SEP.search(tok):
+                items.append(list(EDIT_SEP.split(tok, 1)))   # so'z: a - b yoki a=b
             elif items:
-                items[-1][1] += ", " + tok   # vergulli tarjima davomi
+                items[-1][1] += ", " + tok                   # vergulli tarjima davomi
             else:
                 return None
     result = [(l.strip(), r.strip()) for l, r in items if l.strip() and r.strip()]
     return result or None
 
+SECTION_NAMES_UZ = {'reading': 'Reading', 'writing': 'Writing', 'listening': 'Listening'}
 
-def apply_edit(data, left, right):
-    """Qaytaradi: ('ok', eski, yangi) | ('notfound',) | ('many', n)"""
+
+def find_hits(data, left):
+    """Chap tomon bo'yicha barcha mos so'zlar (koreys yoki o'zbek, to'liq mos)"""
     l = left.lstrip('*').lower()
     hits = []
     for tk, td in data.items():
@@ -150,16 +158,31 @@ def apply_edit(data, left, right):
             for qk, words in qs.items():
                 for kr, uz in words.items():
                     if l == kr.lstrip('*').lower() or l == uz.lstrip('*').lower():
-                        hits.append((words, kr, uz))
-    if not hits:
-        return ('notfound',)
-    if len(hits) > 1:
-        return ('many', len(hits))
+                        hits.append({'tk': tk, 'sn': sn, 'qk': qk, 'kr': kr})
+    return hits
 
-    words, kr, uz = hits[0]
-    star = '*' if kr.startswith('*') else ''
+
+def hit_location(hit):
+    topic = hit['tk'].replace("Topik-", "")
+    return f"{topic}-topik › {SECTION_NAMES_UZ.get(hit['sn'], hit['sn'])}"
+
+
+def apply_edit_hit(data, hit, right):
+    """Aniq bitta so'zni tahrirlaydi. So'z yo'q bo'lsa None."""
+    words = data.get(hit['tk'], {}).get(hit['sn'], {}).get(hit['qk'])
+    if words is None or hit['kr'] not in words:
+        return None
+
+    kr = hit['kr']
+    uz = words[kr]
+    prefix = '*' * (len(kr) - len(kr.lstrip('*')))   # * yoki ** belgisini saqlaydi
+
+    right = right.strip()
     if is_korean(right):
-        new_kr, new_uz = star + right.lstrip('*'), uz
+        kor_parts = [p for p in right.split() if is_korean(p)]
+        uz_parts = [p for p in right.split() if not is_korean(p)]
+        new_kr = prefix + " ".join(kor_parts).lstrip('*')
+        new_uz = " ".join(uz_parts) if uz_parts else uz   # ikkalasi bo'lsa - birdan almashadi
     else:
         new_kr, new_uz = kr, right
 
@@ -171,7 +194,34 @@ def apply_edit(data, left, right):
             words[new_kr] = new_uz
         else:
             words[k] = v
-    return ('ok', f"{kr} → {uz}", f"{new_kr} → {new_uz}")
+    return (f"{kr} → {uz}", f"{new_kr} → {new_uz}")
+
+
+def apply_edit(data, left, right):
+    """Qaytaradi: ('ok', eski, yangi) | ('notfound',) | ('many', hits)"""
+    hits = find_hits(data, left)
+    if not hits:
+        return ('notfound',)
+    if len(hits) > 1:
+        return ('many', hits)
+    res = apply_edit_hit(data, hits[0], right)
+    if res is None:
+        return ('notfound',)
+    return ('ok', res[0], res[1])
+
+
+def ask_pick(uid, pending):
+    """Birinchi kutilayotgan tahrir uchun natijalar ro'yxatini ko'rsatadi"""
+    p = pending[0]
+    data = load_user_data(uid)
+    msg = f"⚠️ <b>{p['left']}</b> — {len(p['hits'])} ta natija.\n"
+    msg += f"Qaysi birini <b>{p['right']}</b> ga o'zgartiray?\n\n"
+    for i, h in enumerate(p['hits'], 1):
+        uz = data.get(h['tk'], {}).get(h['sn'], {}).get(h['qk'], {}).get(h['kr'], '')
+        msg += f"{i}. <b>{h['kr'].lstrip('*')}</b> → {uz}\n   📍 {hit_location(h)}\n"
+    msg += "\nRaqamini yuboring (<code>0</code> — bekor qilish)"
+    user_context[uid] = {'action': 'pick_edit', 'pending': pending}
+    bot.send_message(uid, msg, parse_mode='HTML')
 
 
 # ============================================
