@@ -231,21 +231,40 @@ def build_section_page(uid, topic_num, section_type, note=""):
     msg += f"📊 Jami: <b>{len(words)}</b> ta so'z\n\n"
 
     if words:
-        lines = ""
-        shown = 0
         for idx, (_, kr, uz) in enumerate(words, 1):
-            line = f"{idx}. {kr} → {uz}\n"
-            if len(msg) + len(lines) + len(line) > 3600:
-                break
-            lines += line
-            shown += 1
-        msg += lines
-        if shown < len(words):
-            msg += f"\n... va yana {len(words) - shown} ta (nomi bilan o'chirsa bo'ladi)"
+            msg += f"{idx}. {kr} → {uz}\n"
     else:
         msg += get_text(uid, 'words_empty')
 
     return msg, get_section_actions_inline(topic_num, section_type, uid, bool(words))
+
+
+def send_long(uid, msg, markup=None, edit_id=None):
+    """
+    Uzun matnni 4096 chegarasidan oshirmay, bir nechta xabarga bo'lib yuboradi.
+    Tugmalar (markup) faqat OXIRGI xabarda turadi.
+    edit_id berilsa - birinchi bo'lak shu xabarni tahrirlaydi, qolganlari yangi xabar.
+    """
+    chunks, cur = [], ""
+    for line in msg.split("\n"):
+        if cur and len(cur) + len(line) + 1 > 3800:
+            chunks.append(cur)
+            cur = ""
+        cur += line + "\n"
+    if cur.strip():
+        chunks.append(cur)
+
+    last = len(chunks) - 1
+    for i, ch in enumerate(chunks):
+        kb = markup if i == last else None
+        if i == 0 and edit_id:
+            try:
+                bot.edit_message_text(ch, uid, edit_id, parse_mode='HTML', reply_markup=kb)
+                continue
+            except Exception as e:
+                if 'not modified' in str(e):
+                    continue
+        bot.send_message(uid, ch, parse_mode='HTML', reply_markup=kb)
 
 # ============================================
 # START VA AUTENTIFIKATSIYA
@@ -563,10 +582,7 @@ def callback_handler(call):
         user_context.pop(uid, None)
 
         msg, markup = build_section_page(uid, topic_num, section_type)
-        bot.edit_message_text(
-            msg, uid, call.message.id,
-            parse_mode='HTML', reply_markup=markup
-        )
+        send_long(uid, msg, markup, edit_id=call.message.id)
     
     # ============================================
     # SAVOL TANLASH: question_35_r_13
@@ -873,7 +889,7 @@ def callback_handler(call):
         )
 
     # ============================================
-    # RMALL TASDIQLASH: confirm_rmall_35_r_13
+    # RMALL TASDIQLASH: confirm_rmall_83_r
     # ============================================
     elif data_str.startswith('confirm_rmall_'):
         parts = data_str.replace('confirm_rmall_', '').split('_')
@@ -901,59 +917,18 @@ def callback_handler(call):
             uid, topic_num, section_type,
             note=f"🗑 <b>Barcha so'zlar o'chirildi! ({removed_count} ta)</b>"
         )
-        bot.edit_message_text(msg, uid, call.message.id, parse_mode='HTML', reply_markup=markup)
+        send_long(uid, msg, markup, edit_id=call.message.id)
         bot.answer_callback_query(call.id, "✅ O'chirildi!")
 
+    # ============================================
+    # RMALL BEKOR QILISH: cancel_rmall_83_r
+    # ============================================
     elif data_str.startswith('cancel_rmall_'):
         parts = data_str.replace('cancel_rmall_', '').split('_')
         topic_num, section_type = parts[0], parts[1]
 
         msg, markup = build_section_page(uid, topic_num, section_type)
-        bot.edit_message_text(msg, uid, call.message.id, parse_mode='HTML', reply_markup=markup)
-        bot.answer_callback_query(call.id, "❌ Bekor qilindi")
-    
-    # ============================================
-    # RMALL BEKOR QILISH: cancel_rmall_35_r_13
-    # ============================================
-    elif data_str.startswith('cancel_rmall_'):
-        parts = data_str.replace('cancel_rmall_', '').split('_')
-        topic_num, section_type, question_num = parts[0], parts[1], parts[2]
-        
-        topic_key = f'Topik-{topic_num}'
-        section_map = {'r': 'reading', 'w': 'writing', 'l': 'listening'}
-        section_name = section_map[section_type]
-        question_key = f'{question_num}-savol so\'zlari'
-        
-        data = load_user_data(uid)
-        words = {}
-        if topic_key in data and section_name in data[topic_key] and question_key in data[topic_key][section_name]:
-            words = data[topic_key][section_name][question_key]
-        
-        section_display = {'r': 'Reading', 'w': 'Writing', 'l': 'Listening'}
-        
-        msg = get_text(uid, 'question_location').format(
-            topic_num,
-            section_display[section_type],
-            question_num
-        ) + '\n\n'
-        
-        if words:
-            msg += get_text(uid, 'words_title') + '\n'
-            for idx, (kr, uz) in enumerate(words.items(), 1):
-                msg += f'{idx}. {kr} → {uz}\n'
-            msg += '\n' + get_text(uid, 'words_count').format(len(words))
-        else:
-            msg += get_text(uid, 'words_empty')
-        
-        markup = get_question_actions_inline(topic_num, section_type, question_num, bool(words), uid)
-        
-        bot.edit_message_text(
-            msg,
-            uid,
-            call.message.id,
-            reply_markup=markup
-        )
-        
+        send_long(uid, msg, markup, edit_id=call.message.id)
         bot.answer_callback_query(call.id, "❌ Bekor qilindi")
 
     # ============================================
@@ -1634,7 +1609,7 @@ def handle_stateful_text(message, uid, text):
 
         # 1) Avval: izohsiz bo'lim sahifasi (so'zlar jadvali + tugmalar)
         msg, markup = build_section_page(uid, topic_num, section_type)
-        bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
+        send_long(uid, msg, markup)
 
         # 2) Oxirida: natija + avvaldan mavjudlar - BITTA xabarda
         summary = ""
@@ -1658,6 +1633,9 @@ def handle_stateful_text(message, uid, text):
         if chunk.strip():
             bot.send_message(uid, chunk, parse_mode='HTML')
 
+        # 3) Bitta xabar qabul qilingach qo'shish rejimidan AVTOMATIK chiqadi
+        #    (yana qo'shish uchun bo'lim sahifasidagi ➕ tugmasi turadi)
+        user_context.pop(uid, None)
 
     # ============================================
     # SO'Z O'CHIRISH (+ rmall = barchasini o'chirish)
@@ -1747,7 +1725,7 @@ def handle_stateful_text(message, uid, text):
             note += "\n".join(f"• {n}" for n in not_found_list)
 
         msg, markup = build_section_page(uid, topic_num, section_type, note=note)
-        bot.send_message(uid, msg, parse_mode='HTML', reply_markup=markup)
+        send_long(uid, msg, markup)
 
         # O'chirish BITTA marta ishlaydi - qayta o'chirish uchun 🗑 ni qayta bosing
         user_context.pop(uid, None)
@@ -1768,6 +1746,11 @@ def text_handler(message):
     # 0) DOIMIY ADMIN BLOKI - hamma narsadan oldin!
     # ============================================
     if check_and_notify_blocked(uid):
+        return
+    # Sessiya tugagan bo'lsa - yuborilgan matn PAROL deb tekshiriladi
+    # (qidiruv/tahrirlashga ketib qolmaydi)
+    if not is_logged_in(uid):
+        password_handler(message)
         return
     if is_bug_message(text):
         if not is_logged_in(uid):
