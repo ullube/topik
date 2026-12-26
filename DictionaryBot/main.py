@@ -319,6 +319,105 @@ def send_long(uid, msg, markup=None, edit_id=None):
         bot.send_message(uid, ch, parse_mode='HTML', reply_markup=kb)
 
 # ============================================
+# TUGMALI O'CHIRISH PANELI
+# ============================================
+
+DEL_PANEL = {}   # uid -> panel holati (bot qayta ishga tushsa tozalanadi)
+DEL_BLOCK = 45   # bitta xabardagi so'zlar soni (tugmalar 100 dan oshmasligi uchun)
+
+
+def _del_block_text(st, b):
+    start = b * DEL_BLOCK
+    end = min(start + DEL_BLOCK, len(st['items']))
+    nblocks = (len(st['items']) + DEL_BLOCK - 1) // DEL_BLOCK
+    msg = f"🗑 <b>{st['topic']}-topik > {SECTION_TITLES[st['stype']]}</b>\n"
+    msg += f"Blok {b + 1}/{nblocks} · {start + 1}–{end} / {len(st['items'])}\n\n"
+    msg += "So'zni bosib belgilang, keyin 💾 Saqlash.\n"
+    msg += "🗑 Hozir — shu zahoti o'chiradi."
+    if b == 0:
+        msg += "\n\n<i>Yozib ham bo'ladi: 1,3,5 · so'z · rmall</i>"
+    return msg
+
+
+def _del_block_markup(st, b):
+    pid = st['pid']
+    start = b * DEL_BLOCK
+    end = min(start + DEL_BLOCK, len(st['items']))
+    markup = types.InlineKeyboardMarkup()
+    for i in range(start, end):
+        kr = st['items'][i][1]
+        label = kr.lstrip('*')[:28]
+        if i in st['deleted']:
+            markup.row(types.InlineKeyboardButton(f"✔️ o'chirildi: {label}", callback_data=f"dl_x_{pid}"))
+        elif i in st['marked']:
+            markup.row(
+                types.InlineKeyboardButton(f"🗑 {label}", callback_data=f"dl_t_{pid}_{i}"),
+                types.InlineKeyboardButton("🗑 Hozir", callback_data=f"dl_n_{pid}_{i}")
+            )
+        else:
+            markup.row(types.InlineKeyboardButton(f"⬜ {label}", callback_data=f"dl_t_{pid}_{i}"))
+    markup.row(
+        types.InlineKeyboardButton("💾 Saqlash", callback_data=f"dl_s_{pid}"),
+        types.InlineKeyboardButton("✖️ Yopish", callback_data=f"dl_c_{pid}")
+    )
+    return markup
+
+
+def open_delete_panel(uid, topic_num, section_type):
+    """Bo'limdagi so'zlarni tugmali bloklar qilib yuboradi. So'z yo'q bo'lsa False."""
+    data = load_user_data(uid)
+    words = get_section_words(data, f'Topik-{topic_num}', SECTION_MAP[section_type])
+    if not words:
+        bot.send_message(uid, "❌ Bu bo'limda so'zlar yo'q!")
+        return False
+
+    st = {
+        'pid': int(time.time() * 1000) % 1000000,
+        'topic': topic_num,
+        'stype': section_type,
+        'items': [(q, kr) for q, kr, uz in words],   # (savol_kaliti, koreys) - tartib o'zgarmaydi
+        'marked': set(),
+        'deleted': set(),
+        'msgs': []
+    }
+    DEL_PANEL[uid] = st
+
+    nblocks = (len(st['items']) + DEL_BLOCK - 1) // DEL_BLOCK
+    for b in range(nblocks):
+        sent = bot.send_message(
+            uid, _del_block_text(st, b), parse_mode='HTML',
+            reply_markup=_del_block_markup(st, b)
+        )
+        st['msgs'].append(sent.message_id)
+    return True
+
+
+def _del_refresh(uid, st, blocks):
+    for b in blocks:
+        try:
+            bot.edit_message_reply_markup(uid, st['msgs'][b], reply_markup=_del_block_markup(st, b))
+        except Exception:
+            pass   # "message is not modified" va hokazo
+
+
+def del_words_by_idx(uid, st, idxs):
+    """Belgilangan o'rindagi so'zlarni fayldan o'chiradi (oldin backup). Haqiqatan o'chganlar sonini qaytaradi."""
+    data = load_user_data(uid)
+    tk = f"Topik-{st['topic']}"
+    sec = data.get(tk, {}).get(SECTION_MAP[st['stype']], {})
+    create_backup(uid, 'section_words', {k: dict(v) for k, v in sec.items()}, f"{st['topic']}_{st['stype']}_btn")
+
+    n = 0
+    for i in idxs:
+        q, kr = st['items'][i]
+        if kr in sec.get(q, {}):
+            del sec[q][kr]
+            n += 1
+    if n:
+        save_user_data(uid, data)
+    return n
+
+# ============================================
 # START VA AUTENTIFIKATSIYA
 # ============================================
 """
@@ -735,21 +834,82 @@ def callback_handler(call):
         topic_num = parts[2]
         section_type = parts[3]
 
-        msg = f"📍 <b>{topic_num}-topik > {SECTION_TITLES[section_type]}</b>\n\n"
-        msg += "O'chiriladigan so'z(lar)ni yozing:\n\n"
-        msg += "<code>1</code> — raqami bo'yicha\n"
-        msg += "<code>1,3,5</code> — bir nechtasi\n"
-        msg += "<code>안녕</code> — so'zning o'zi bilan\n"
-        msg += "<code>rmall</code> — shu bo'limdagi <b>hammasini</b> (tasdiqlash so'raladi)"
-        bot.send_message(uid, msg, parse_mode='HTML')
-
+        # Eski matnli o'chirish (1,3,5 / so'z / rmall) ham ishlayveradi
         user_context[uid] = {
             'action': 'remove_word',
             'topic': topic_num,
             'section': section_type,
             'question': 'all'
         }
+        if not open_delete_panel(uid, topic_num, section_type):
+            user_context.pop(uid, None)
         bot.answer_callback_query(call.id)
+
+    # ============================================
+    # TUGMALI O'CHIRISH PANELI: dl_t_<pid>_<i>, dl_n_<pid>_<i>, dl_s_<pid>, dl_c_<pid>, dl_x_<pid>
+    # ============================================
+    elif data_str.startswith('dl_'):
+        parts = data_str.split('_')
+        act = parts[1]
+        pid = parts[2] if len(parts) > 2 else ''
+
+        if act == 'x':                       # allaqachon o'chirilgan so'z tugmasi
+            bot.answer_callback_query(call.id)
+            return
+
+        st = DEL_PANEL.get(uid)
+        if not st or str(st['pid']) != pid:
+            bot.answer_callback_query(call.id, "Panel eskirgan. 🗑 So'z o'chirish ni qayta bosing", show_alert=True)
+            return
+
+        # Tugmalar ishlatilganda matnli o'chirish rejimi o'chiriladi (tasodifiy matn so'z o'chirib yubormasin)
+        if user_context.get(uid, {}).get('action') == 'remove_word':
+            user_context.pop(uid, None)
+
+        if act == 't':                       # belgilash / belgini olib tashlash
+            i = int(parts[3])
+            if i in st['deleted']:
+                bot.answer_callback_query(call.id)
+                return
+            if i in st['marked']:
+                st['marked'].discard(i)
+            else:
+                st['marked'].add(i)
+            _del_refresh(uid, st, [i // DEL_BLOCK])
+            bot.answer_callback_query(call.id)
+
+        elif act == 'n':                     # shu zahoti o'chirish
+            i = int(parts[3])
+            if i in st['deleted']:
+                bot.answer_callback_query(call.id)
+                return
+            n = del_words_by_idx(uid, st, [i])
+            st['marked'].discard(i)
+            st['deleted'].add(i)
+            _del_refresh(uid, st, [i // DEL_BLOCK])
+            bot.answer_callback_query(call.id, "✅ O'chirildi" if n else "Bu so'z allaqachon yo'q")
+
+        elif act == 's':                     # belgilanganlarning hammasini (barcha bloklardan) o'chirish
+            idxs = sorted(st['marked'] - st['deleted'])
+            if not idxs:
+                bot.answer_callback_query(call.id, "Belgilangan so'z yo'q", show_alert=True)
+                return
+            n = del_words_by_idx(uid, st, idxs)
+            st['deleted'].update(idxs)
+            st['marked'].clear()
+            _del_refresh(uid, st, range(len(st['msgs'])))
+            bot.answer_callback_query(call.id, f"✅ {n} ta so'z o'chirildi")
+
+        elif act == 'c':                     # panelni yopish
+            for mid in st['msgs']:
+                try:
+                    bot.delete_message(uid, mid)
+                except Exception:
+                    pass
+            DEL_PANEL.pop(uid, None)
+            bot.answer_callback_query(call.id)
+
+        return
     
     # ============================================
     # YANGI TOPIK QO'SHISH: add_topic
